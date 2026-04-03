@@ -18,7 +18,7 @@ const __dirname = path.dirname(__filename);
 const propertyTitleABIFile = fs.readFileSync(path.join(__dirname, '../abis/PropertyTitle.json'), 'utf-8');
 const PropertyTitleABI = JSON.parse(propertyTitleABIFile);
 
-const marketplaceABIFile = fs.readFileSync(path.join(__dirname, '../abis/MarketPlace.json'), 'utf-8');
+const marketplaceABIFile = fs.readFileSync(path.join(__dirname, '../abis/Marketplace.json'), 'utf-8');
 const marketplaceABI = JSON.parse(marketplaceABIFile).abi;
 
 // --- Admin Registration Workflow ---
