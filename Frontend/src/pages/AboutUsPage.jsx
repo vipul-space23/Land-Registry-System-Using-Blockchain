@@ -1,93 +1,141 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Shield, Users, Award, CheckCircle } from 'lucide-react';
 
-const TeamMemberCard = ({ name, role, imageUrl }) => (
-  <div className="group relative flex flex-col items-center text-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl shadow-xl hover:-translate-y-2 transition-all duration-300">
-    <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
-    <img src={imageUrl} alt={name} className="w-32 h-32 rounded-full mb-6 object-cover border-4 border-blue-500/30 group-hover:border-blue-500 transition-colors duration-300 shadow-lg relative z-10 bg-gray-800" />
-    <h3 className="text-2xl font-bold text-gray-100 relative z-10 mb-1">{name}</h3>
-    <p className="text-blue-400 font-medium relative z-10">{role}</p>
+const TeamMemberCard = ({ name, role, imageUrl, initials }) => (
+  <div className="group flex flex-col items-center text-center p-8 bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+    <div className="w-24 h-24 rounded-full mb-5 overflow-hidden border-4 border-blue-100 group-hover:border-[#1E3A5F] transition-colors duration-300 shadow-sm flex-shrink-0 bg-[#EFF6FF] flex items-center justify-center">
+      {imageUrl ? (
+        <img src={imageUrl} alt={name} className="w-full h-full object-cover" />
+      ) : (
+        <span className="text-3xl font-black text-[#1E3A5F]">{initials}</span>
+      )}
+    </div>
+    <h3 className="text-xl font-bold text-[#1E3A5F] mb-1">{name}</h3>
+    <p className="text-slate-500 text-sm font-semibold">{role}</p>
   </div>
 );
 
 const AboutUsPage = () => {
   const teamMembers = [
-    { name: "Vipul Patil", role: "Co-Founder & CEO", imageUrl: "/vipul.png" },
-    { name: "Athrava Rane", role: "Co-Founder & CTO", imageUrl: "/athrv.png" },
-    { name: "Sahil Patil", role: "Lead Blockchain Dev", imageUrl: "/Sahil.png" },
-    { name: "Srujan Boolewar", role: "Head of Marketing", imageUrl: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80" },
+    { name: "Vipul Patil",     role: "Co-Founder & CEO",       imageUrl: "/vipul.png",   initials: "VP" },
+    { name: "Athrava Rane",    role: "Co-Founder & CTO",       imageUrl: "/athrv.png",   initials: "AR" },
+    { name: "Sahil Patil",     role: "Lead Blockchain Dev",    imageUrl: "/Sahil.png",   initials: "SP" },
+    { name: "Srujan Boolewar", role: "Head of Marketing",      imageUrl: "",             initials: "SB" },
+  ];
+
+  const values = [
+    { icon: <Shield className="w-6 h-6" />, title: "Security First", desc: "Every transaction is protected by cryptographic security and blockchain immutability." },
+    { icon: <Users className="w-6 h-6" />, title: "Public Trust",    desc: "Government-verified, citizen-friendly — designed for everyone, not just tech experts." },
+    { icon: <Award className="w-6 h-6" />,  title: "Zero Fraud",     desc: "Immutable records on blockchain make property fraud mathematically impossible." },
   ];
 
   return (
-    <div className="min-h-screen bg-[#0a0f1c] text-gray-200">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-24 pb-32">
-        <div className="absolute top-0 inset-x-0 h-full bg-gradient-to-b from-blue-900/20 to-transparent pointer-events-none"></div>
-        <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-600/20 rounded-full blur-[100px] pointer-events-none"></div>
-        <div className="absolute top-1/2 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none"></div>
-        
-        <div className="container mx-auto px-6 max-w-7xl relative z-10 text-center">
-          <h1 className="text-5xl md:text-7xl font-extrabold mb-8 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+    <div className="min-h-screen font-sans" style={{ backgroundColor: '#F8FAFC' }}>
+
+      {/* ── Page Hero ── */}
+      <section className="bg-white border-b border-slate-200 py-16 px-6 relative overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.025]"
+          style={{ backgroundImage: 'radial-gradient(#1E3A5F 1px, transparent 1px)', backgroundSize: '28px 28px' }}
+        />
+        <div className="container mx-auto max-w-5xl text-center relative z-10">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-blue-50 border border-blue-200 rounded-full text-[#1E3A5F] text-xs font-bold uppercase tracking-wider mb-5">
+            <div className="w-1.5 h-1.5 bg-[#1E3A5F] rounded-full" />
+            About The Initiative
+          </div>
+          <h1 className="text-4xl md:text-5xl font-black text-[#1E3A5F] mb-4 leading-tight tracking-tight">
             A New Era of Land Ownership
           </h1>
-          <p className="text-xl md:text-2xl text-gray-400 max-w-3xl mx-auto leading-relaxed">
+          <div className="h-1 w-20 bg-gradient-to-r from-[#1E3A5F] to-[#1D4ED8] rounded-full mx-auto mb-6" />
+          <p className="text-lg text-slate-500 max-w-2xl mx-auto leading-relaxed">
             We are a team of innovators dedicated to building a transparent, secure, and efficient
-            land registration ecosystem on the blockchain.
+            land registration ecosystem on the blockchain — trusted by citizens and government alike.
           </p>
         </div>
       </section>
 
-      {/* Mission Section */}
-      <section className="py-20 relative">
-        <div className="container mx-auto px-6 max-w-7xl">
-          <div className="flex flex-col lg:flex-row gap-16 items-center">
-            <div className="w-full lg:w-1/2 space-y-8">
-              <div className="inline-block px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 font-semibold text-sm tracking-wide uppercase">
+      {/* ── Mission Section ── */}
+      <section className="py-20 px-6 bg-slate-50 border-b border-slate-200">
+        <div className="container mx-auto max-w-6xl">
+          <div className="grid lg:grid-cols-2 gap-14 items-center">
+            {/* Text */}
+            <div className="space-y-7">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-200 rounded-full text-[#1E3A5F] text-xs font-bold uppercase tracking-wider">
                 Our Mission
               </div>
-              <h2 className="text-4xl md:text-5xl font-bold text-white leading-tight">
+              <h2 className="text-3xl md:text-4xl font-extrabold text-[#1E3A5F] leading-tight">
                 Trust & Transparency Through Technology
               </h2>
-              <p className="text-lg text-gray-400 leading-relaxed">
-                Our mission is to eliminate fraud and bureaucracy in property transactions by leveraging the power of
-                decentralized technology. We believe that every land record should be immutable,
-                publicly verifiable, and accessible to everyone.
+              <p className="text-base text-slate-500 leading-relaxed">
+                Our mission is to eliminate fraud and bureaucracy in property transactions by leveraging
+                decentralized technology. Every land record should be immutable, publicly verifiable, and accessible.
               </p>
-              <p className="text-lg text-gray-400 leading-relaxed">
+              <p className="text-base text-slate-500 leading-relaxed">
                 We provide a modern, reliable system that ensures trust and fairness in every transaction,
                 empowering both individuals and governments.
               </p>
-              <div className="pt-4">
-                <div className="flex items-center gap-4 text-gray-300">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-500/20 text-blue-400">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
-                  </div>
-                  <span className="font-medium text-lg">100% Immutable Records</span>
+              <div className="flex items-center gap-3 text-[#1E3A5F] font-semibold">
+                <div className="w-9 h-9 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-center">
+                  <CheckCircle className="w-5 h-5" />
                 </div>
+                100% Immutable Records on Blockchain
               </div>
             </div>
-            <div className="w-full lg:w-1/2 relative">
-              <div className="absolute inset-0 bg-gradient-to-tr from-blue-500 to-purple-500 rounded-2xl transform rotate-3 scale-105 opacity-20 blur-lg"></div>
-              <img 
-                src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" 
-                alt="Global network illustration" 
-                className="relative w-full h-[500px] object-cover rounded-2xl shadow-2xl border border-white/10"
-              />
+
+            {/* Image */}
+            <div className="relative">
+              <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-lg">
+                <img
+                  src="/modern-building.png"
+                  alt="Modern Land Registry Infrastructure"
+                  className="w-full h-80 object-cover"
+                />
+              </div>
+              {/* Floating stat badges */}
+              <div className="absolute -bottom-5 -left-5 bg-white border border-slate-200 rounded-xl shadow-md px-5 py-3">
+                <div className="text-2xl font-black text-[#1E3A5F]">10K+</div>
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Properties Registered</div>
+              </div>
+              <div className="absolute -top-5 -right-5 bg-white border border-slate-200 rounded-xl shadow-md px-5 py-3">
+                <div className="text-2xl font-black text-green-600">0%</div>
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Fraud Rate</div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Our Team Section */}
-      <section className="py-24 bg-black/40 relative">
-        <div className="container mx-auto px-6 max-w-7xl">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">Meet The Innovators</h2>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
+      {/* ── Values ── */}
+      <section className="py-20 px-6 bg-white border-b border-slate-200">
+        <div className="container mx-auto max-w-5xl text-center">
+          <h2 className="text-3xl font-extrabold text-[#1E3A5F] mb-3">Our Core Values</h2>
+          <div className="section-divider mb-12" />
+          <div className="grid md:grid-cols-3 gap-6">
+            {values.map((v) => (
+              <div key={v.title} className="p-7 bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 group text-left">
+                <div className="w-12 h-12 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-center text-[#1E3A5F] mb-5 group-hover:bg-[#1E3A5F] group-hover:text-white transition-all duration-300">
+                  {v.icon}
+                </div>
+                <h3 className="text-lg font-bold text-slate-800 mb-2">{v.title}</h3>
+                <p className="text-sm text-slate-500 leading-relaxed">{v.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Team ── */}
+      <section className="py-20 px-6 bg-slate-50 border-b border-slate-200">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-extrabold text-[#1E3A5F] mb-3">Meet The Team</h2>
+            <div className="section-divider" />
+            <p className="text-slate-500 max-w-xl mx-auto">
               The passionate individuals driving the future of decentralized land registration.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {teamMembers.map((member, index) => (
               <TeamMemberCard key={index} {...member} />
             ))}
@@ -95,22 +143,25 @@ const AboutUsPage = () => {
         </div>
       </section>
 
-      {/* Call to Action */}
-      <section className="py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-blue-900/20"></div>
-        <div className="container mx-auto px-6 max-w-5xl relative z-10 text-center">
-          <div className="bg-gradient-to-br from-blue-600 to-purple-700 rounded-3xl p-12 md:p-16 shadow-2xl border border-white/20">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">Ready to Join the Future?</h2>
-            <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-10 leading-relaxed">
-              Experience the future of land ownership today. Connect your wallet and become part of our secure platform.
-            </p>
-            <Link 
-              to="/" 
-              className="inline-block px-10 py-5 bg-white text-blue-900 font-bold text-lg rounded-full shadow-[0_0_40px_rgba(255,255,255,0.3)] hover:shadow-[0_0_60px_rgba(255,255,255,0.5)] hover:scale-105 transition-all duration-300"
-            >
-              Connect Wallet Now
-            </Link>
-          </div>
+      {/* ── CTA ── */}
+      <section className="py-20 px-6 bg-[#1E3A5F] relative overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.04]"
+          style={{ backgroundImage: 'radial-gradient(white 1px, transparent 1px)', backgroundSize: '28px 28px' }}
+        />
+        <div className="container mx-auto max-w-3xl text-center relative z-10">
+          <h2 className="text-3xl md:text-4xl font-black text-white mb-4">
+            Ready to Join the Future?
+          </h2>
+          <p className="text-blue-100 mb-8 leading-relaxed">
+            Experience secure blockchain-powered land registration today. Connect your wallet and become part of our trusted platform.
+          </p>
+          <Link
+            to="/login"
+            className="inline-flex items-center px-10 py-4 bg-white text-[#1E3A5F] font-bold rounded-xl hover:bg-blue-50 transition-all duration-200 shadow-sm hover:shadow-md"
+          >
+            Get Started Today
+          </Link>
         </div>
       </section>
     </div>

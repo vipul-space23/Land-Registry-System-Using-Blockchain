@@ -3,23 +3,27 @@ import { useAuth } from '../../context/AuthContext';
 import { ethers } from 'ethers';
 import PropertyTitleABI from '../../abis/PropertyTitle.json';
 import MarketplaceABI from '../../abis/Marketplace.json';
-import { CheckCircle, XCircle, ChevronDown, ChevronUp, User, Map } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronDown, ChevronUp, User, Map, Building2, Wallet, AlertCircle, Loader2, DollarSign, ShieldCheck } from 'lucide-react';
 
 const statusBadge = (status) => {
     const map = {
-        pending: 'bg-yellow-100 text-yellow-800',
-        accepted: 'bg-green-100 text-green-800',
-        rejected: 'bg-red-100 text-red-800',
+        pending: 'bg-yellow-50 text-yellow-700 border-yellow-200',
+        accepted: 'bg-green-50 text-green-700 border-green-200',
+        rejected: 'bg-red-50 text-red-700 border-red-200',
     };
-    return `px-2.5 py-0.5 rounded-full text-xs font-semibold ${map[status] || 'bg-gray-100 text-gray-700'}`;
+    return (
+        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${map[status] || 'bg-slate-50 text-slate-700 border-slate-200'}`}>
+            {status}
+        </span>
+    );
 };
 
 // ── Offers panel shown below a land row ──────────────────────────────────
 const OffersPanel = ({ land, onOfferActioned }) => {
     const [offers, setOffers] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [actionMsg, setActionMsg] = useState('');
-    const [accepting, setAccepting] = useState(null); // offerId being accepted
+    const [actionMsg, setActionMsg] = useState({ type: '', text: '' });
+    const [accepting, setAccepting] = useState(null);
 
     useEffect(() => {
         const fetchOffers = async () => {
@@ -34,27 +38,20 @@ const OffersPanel = ({ land, onOfferActioned }) => {
     }, [land._id]);
 
     const handleAccept = async (offer) => {
-        setActionMsg('');
+        setActionMsg({ type: '', text: '' });
         setAccepting(offer._id);
         try {
-            // Step 1: Re-list the property on-chain at the negotiated offer price
-            setActionMsg('⏳ Please confirm in MetaMask to update the listing price…');
+            setActionMsg({ type: 'info', text: 'Action Required: Update listing price in MetaMask...' });
             const provider = new ethers.BrowserProvider(window.ethereum);
             const signer = await provider.getSigner();
-
-            const marketplaceContract = new ethers.Contract(
-                import.meta.env.VITE_MARKETPLACE_ADDRESS,
-                MarketplaceABI.abi,
-                signer
-            );
+            const marketplaceContract = new ethers.Contract(import.meta.env.VITE_MARKETPLACE_ADDRESS, MarketplaceABI.abi, signer);
 
             const priceInWei = ethers.parseEther(offer.offerPrice.toString());
             const updateTx = await marketplaceContract.listProperty(land.tokenId, priceInWei);
-            setActionMsg('⏳ Waiting for blockchain confirmation…');
+            setActionMsg({ type: 'info', text: 'Mining blockchain confirmation...' });
             await updateTx.wait();
 
-            // Step 2: Mark as accepted in DB
-            setActionMsg('⏳ Saving to database…');
+            setActionMsg({ type: 'info', text: 'Finalizing offer acceptance in database...' });
             const res = await fetch(`http://localhost:5000/api/offers/${offer._id}/accept`, {
                 method: 'PUT', credentials: 'include',
             });
@@ -65,18 +62,17 @@ const OffersPanel = ({ land, onOfferActioned }) => {
                 o._id === offer._id ? { ...o, status: 'accepted' }
                 : (o.status === 'pending' ? { ...o, status: 'rejected' } : o)
             ));
-            setActionMsg(`✅ Offer accepted at ${offer.offerPrice} ETH! Listing price updated. The buyer can now complete the purchase.`);
+            setActionMsg({ type: 'success', text: `Offer accepted at ${offer.offerPrice} ETH. Property is now reserved for the buyer.` });
             if (onOfferActioned) onOfferActioned();
         } catch (err) {
-            if (err.code === 4001) setActionMsg('❌ Transaction cancelled in MetaMask.');
-            else setActionMsg(`❌ Error: ${err.message}`);
+            setActionMsg({ type: 'error', text: err.code === 'ACTION_REJECTED' ? 'Transaction rejected.' : err.message });
         } finally {
             setAccepting(null);
         }
     };
 
     const handleReject = async (offerId) => {
-        setActionMsg('');
+        setActionMsg({ type: '', text: '' });
         try {
             const res = await fetch(`http://localhost:5000/api/offers/${offerId}/reject`, {
                 method: 'PUT', credentials: 'include',
@@ -84,57 +80,72 @@ const OffersPanel = ({ land, onOfferActioned }) => {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message);
             setOffers(prev => prev.map(o => o._id === offerId ? { ...o, status: 'rejected' } : o));
-            setActionMsg('❌ Offer rejected.');
+            setActionMsg({ type: 'error', text: 'Offer rejected.' });
         } catch (err) {
-            setActionMsg(`Error: ${err.message}`);
+            setActionMsg({ type: 'error', text: err.message });
         }
     };
 
-    if (loading) return <div className="px-6 py-4 text-sm text-gray-500">Loading offers…</div>;
-    if (offers.length === 0) return <div className="px-6 py-4 text-sm text-gray-400 italic">No offers yet.</div>;
+    if (loading) return <div className="px-8 py-6 text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-3"><Loader2 className="w-4 h-4 animate-spin" /> Querying offers...</div>;
+    if (offers.length === 0) return <div className="px-8 py-6 text-xs font-black text-slate-300 uppercase tracking-widest italic">No active offers received for this property record.</div>;
 
     return (
-        <div className="px-6 py-4 bg-gray-50 border-t">
-            {actionMsg && (
-                <div className={`mb-3 text-sm rounded-lg px-4 py-2 ${
-                    actionMsg.startsWith('✅') ? 'bg-green-50 text-green-700' :
-                    actionMsg.startsWith('❌') ? 'bg-red-50 text-red-700' :
-                    'bg-blue-50 text-blue-700'
+        <div className="px-8 py-8 bg-slate-50/50 border-t border-slate-100">
+            {actionMsg.text && (
+                <div className={`mb-6 p-4 rounded-2xl flex items-center gap-3 text-sm font-bold border animate-in slide-in-from-top-2 ${
+                    actionMsg.type === 'success' ? 'bg-green-50 border-green-200 text-green-800' :
+                    actionMsg.type === 'error' ? 'bg-red-50 border-red-200 text-red-800' :
+                    'bg-blue-50 border-blue-200 text-blue-800'
                 }`}>
-                    {actionMsg}
+                    {actionMsg.type === 'success' ? <CheckCircle className="w-5 h-5 text-green-600" /> : 
+                     actionMsg.type === 'error' ? <AlertCircle className="w-5 h-5 text-red-600" /> :
+                     <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />}
+                    {actionMsg.text}
                 </div>
             )}
-            <div className="space-y-3">
+            <div className="space-y-4">
+                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                   Incoming Proposals
+                </h4>
                 {offers.map(offer => (
-                    <div key={offer._id} className="bg-white border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div className="flex items-start gap-3">
-                            <div className="w-9 h-9 bg-blue-50 rounded-full flex items-center justify-center flex-shrink-0">
-                                <User className="w-5 h-5 text-blue-600" />
+                    <div key={offer._id} className="bg-white border border-slate-200 rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all hover:shadow-lg hover:border-blue-100">
+                        <div className="flex items-start gap-4">
+                            <div className="w-12 h-12 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center flex-shrink-0 font-black text-[#1E3A5F]">
+                                {(offer.buyer?.name || 'U')[0]}
                             </div>
                             <div>
-                                <p className="font-semibold text-gray-900 text-sm">{offer.buyer?.name || 'Unknown Buyer'}</p>
-                                <p className="text-xs text-gray-500">{offer.buyer?.email}</p>
-                                {offer.message && <p className="text-xs text-gray-600 mt-1 italic">"{offer.message}"</p>}
+                                <p className="font-black text-[#1E3A5F] text-base leading-tight uppercase">{offer.buyer?.name || 'Anonymous Buyer'}</p>
+                                <p className="text-xs font-bold text-slate-400 mt-0.5">{offer.buyer?.email}</p>
+                                {offer.message && (
+                                    <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-100 italic text-xs text-slate-600 font-medium">
+                                        "{offer.message}"
+                                    </div>
+                                )}
                             </div>
                         </div>
-                        <div className="flex items-center gap-4 sm:flex-col sm:items-end">
-                            <p className="text-lg font-bold text-green-600">{offer.offerPrice} ETH</p>
-                            <span className={statusBadge(offer.status)}>{offer.status}</span>
+
+                        <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-center gap-4 border-t lg:border-t-0 pt-4 lg:pt-0">
+                            <div>
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 text-right hidden lg:block">Proposed Price</p>
+                                <p className="text-xl font-black text-green-600 tracking-tight">{offer.offerPrice} ETH</p>
+                            </div>
+                            {statusBadge(offer.status)}
                         </div>
+
                         {offer.status === 'pending' && (
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 border-t lg:border-t-0 pt-4 lg:pt-0">
                                 <button
                                     onClick={() => handleAccept(offer)}
                                     disabled={!!accepting}
-                                    className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50"
+                                    className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-[#1E3A5F] hover:bg-[#1D4ED8] text-white text-xs font-black rounded-xl transition-all shadow-md shadow-blue-500/10 disabled:opacity-50 uppercase tracking-widest"
                                 >
-                                    <CheckCircle className="w-4 h-4" />
-                                    {accepting === offer._id ? 'Updating…' : 'Accept'}
+                                    {accepting === offer._id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                                    Accept
                                 </button>
                                 <button
                                     onClick={() => handleReject(offer._id)}
                                     disabled={!!accepting}
-                                    className="flex items-center gap-1.5 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-semibold rounded-lg border border-red-200 transition-colors disabled:opacity-50"
+                                    className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-white border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-xs font-black rounded-xl transition-all disabled:opacity-50 uppercase tracking-widest"
                                 >
                                     <XCircle className="w-4 h-4" /> Reject
                                 </button>
@@ -189,10 +200,10 @@ const MyLandsPage = () => {
     }, [myLands]);
 
     const handleListForSale = async (landId, price) => {
-        if (!price) { setError('Price is required.'); return; }
+        if (!price) { setError('Please enter a valid listing price in ETH.'); return; }
         try {
             const land = myLands.find(l => l._id === landId);
-            if (!land) throw new Error('Land not found');
+            if (!land) throw new Error('Property record not found');
             const provider = new ethers.BrowserProvider(window.ethereum);
             const signer = await provider.getSigner();
 
@@ -224,94 +235,123 @@ const MyLandsPage = () => {
 
     const formatAddress = (land) => land.address?.street ? `${land.address.street}, ${land.address.city}` : land.propertyAddress;
 
-    if (loading) return <div className="text-center py-8 text-gray-500">Loading your lands…</div>;
-    if (!isAuthenticated) return <div className="text-center py-8">Please log in to view your lands.</div>;
-    if (myLands.length === 0 && !error) return <div className="text-center py-8 text-gray-500">You have not registered any lands yet.</div>;
+    if (loading) return <div className="text-center py-20 text-slate-400 font-black text-xs uppercase tracking-widest animate-pulse">Querying Land Registry Records...</div>;
+    if (!isAuthenticated) return <div className="text-center py-20 text-slate-500 font-bold">Authentication required to view property portfolio.</div>;
+
+    if (myLands.length === 0 && !error) return (
+        <div className="max-w-4xl mx-auto py-12 text-center bg-white border border-slate-200 rounded-3xl p-12 shadow-sm">
+            <div className="w-16 h-16 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-6 text-[#1E3A5F]">
+                <Map className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-black text-[#1E3A5F] mb-2 uppercase tracking-tight">Empty Portfolio</h3>
+            <p className="text-slate-500 font-medium mb-8">You haven't registered any property records yet. Start by verifying your first land.</p>
+            <a href="/user-dashboard/add-land" className="inline-flex items-center px-8 py-3 bg-[#1E3A5F] text-white font-black text-xs uppercase tracking-widest rounded-xl hover:bg-[#1D4ED8] transition-all shadow-lg shadow-blue-500/10">Register Domain</a>
+        </div>
+    );
 
     return (
-        <div className="w-full bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden mb-12">
-            {/* Header Banner */}
-            <div className="bg-gradient-to-br from-[#123962] to-[#101828] p-8 md:p-10 relative overflow-hidden">
-                <div className="absolute top-0 right-0 -mt-8 -mr-8 w-40 h-40 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-                <div className="absolute bottom-0 left-0 -mb-8 -ml-8 w-40 h-40 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-                <div className="relative z-10 flex items-center space-x-4">
-                    <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20">
-                        <Map className="h-8 w-8 text-blue-300" />
+        <div className="space-y-10">
+            {/* Page Header */}
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-2 border-b border-slate-100">
+                <div className="flex items-center gap-4 text-center md:text-left">
+                    <div className="w-12 h-12 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <Map className="w-6 h-6 text-[#1E3A5F]" />
                     </div>
                     <div>
-                        <h2 className="text-3xl font-extrabold text-white tracking-tight">My Lands</h2>
-                        <p className="text-blue-200/80 mt-1 text-sm max-w-lg">
-                            Manage your verified properties, list them on the marketplace, and review incoming offers from buyers.
-                        </p>
+                        <h1 className="text-2xl font-black text-[#1E3A5F] tracking-tight uppercase">My Property Portfolio</h1>
+                        <p className="text-slate-500 text-sm font-semibold italic">Monitor and manage your verified land assets on-chain.</p>
                     </div>
+                </div>
+                <div className="flex items-center gap-3">
+                    <div className="flex flex-col items-end">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Assets</span>
+                        <span className="text-sm font-black text-[#1E3A5F]">{myLands.length} Verified Records</span>
+                    </div>
+                    <div className="w-px h-8 bg-slate-200 mx-2" />
+                    <button className="p-2.5 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+                         <Building2 className="w-4 h-4 text-[#1E3A5F]" />
+                    </button>
                 </div>
             </div>
 
-            <div className="p-6 md:p-8">
-                {error && (
-                    <div className="p-4 mb-6 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl font-medium animate-in fade-in">{error}</div>
-                )}
+            {error && (
+                <div className="p-5 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-4 text-red-800 text-sm font-bold animate-in fade-in">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                    {error}
+                </div>
+            )}
 
-                <div className="overflow-x-auto rounded-2xl shadow-sm border border-gray-200">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50/80">
+            <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden border-b-0">
+                <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                        <thead className="bg-slate-50/80 border-b border-slate-200">
                             <tr>
-                                {['Property ID', 'Survey No.', 'Address', 'Area', 'Price', 'Status', 'Actions'].map(h => (
-                                    <th key={h} className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">{h}</th>
+                                {['Property Identifier', 'Survey/PID', 'Asset Address', 'Total Area', 'Market Valuation', 'Lifecycle', 'Operations'].map(h => (
+                                    <th key={h} className="px-8 py-5 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">{h}</th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-gray-100">
+                        <tbody className="divide-y divide-slate-100">
                             {myLands.map((land) => (
                                 <React.Fragment key={land._id}>
-                                    <tr className="hover:bg-blue-50/30 transition-colors group">
-                                        <td className="px-6 py-5 whitespace-nowrap text-sm font-bold text-gray-900">{land.propertyId}</td>
-                                        <td className="px-6 py-5 whitespace-nowrap text-sm font-medium text-gray-600">{land.surveyNumber}</td>
-                                        <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-500">{formatAddress(land)}</td>
-                                        <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-500 font-medium">{land.area} <span className="text-gray-400 text-xs">{land.areaUnit || 'sq m'}</span></td>
-                                        <td className="px-6 py-5 whitespace-nowrap text-sm text-gray-900">
+                                    <tr className="hover:bg-blue-50/30 transition-all duration-200 group">
+                                        <td className="px-8 py-6 whitespace-nowrap text-xs font-black text-[#1E3A5F] tracking-tight uppercase">{land.propertyId}</td>
+                                        <td className="px-8 py-6 whitespace-nowrap text-xs font-bold text-slate-500 font-mono">{land.surveyNumber}</td>
+                                        <td className="px-8 py-6 whitespace-nowrap">
+                                            <p className="text-xs font-bold text-slate-700 truncate max-w-xs">{formatAddress(land)}</p>
+                                        </td>
+                                        <td className="px-8 py-6 whitespace-nowrap">
+                                            <span className="text-xs font-black text-slate-800 tracking-tight">{land.area}</span>
+                                            <span className="text-[10px] text-slate-400 font-bold uppercase ml-1">{land.areaUnit || 'sq m'}</span>
+                                        </td>
+                                        <td className="px-8 py-6 whitespace-nowrap">
                                             {land.status === 'verified' ? (
-                                                <input
-                                                    type="number"
-                                                    className="border border-gray-300 bg-gray-50 rounded-xl px-3 py-1.5 w-28 text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
-                                                    placeholder="ETH"
-                                                    value={priceInputs[land._id] || ''}
-                                                    onChange={e => setPriceInputs(prev => ({ ...prev, [land._id]: e.target.value }))}
-                                                />
+                                                <div className="relative w-32">
+                                                    <input
+                                                        type="number"
+                                                        className="w-full bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs font-black text-[#1E3A5F] focus:border-blue-400 focus:outline-none transition-all shadow-inner"
+                                                        placeholder="0.00"
+                                                        value={priceInputs[land._id] || ''}
+                                                        onChange={e => setPriceInputs(prev => ({ ...prev, [land._id]: e.target.value }))}
+                                                    />
+                                                    <DollarSign className="absolute left-2.5 top-2 w-3 h-3 text-slate-400" />
+                                                </div>
                                             ) : (
-                                                <span className="font-extrabold text-blue-600 bg-blue-50 px-3 py-1 rounded-lg border border-blue-100">{land.price || '-'} ETH</span>
+                                                <div className="inline-flex items-center px-3 py-1 bg-green-50 border border-green-100 rounded-lg text-xs font-black text-green-700">
+                                                    <DollarSign className="w-3 h-3 mr-0.5" /> {land.price || '-'} ETH
+                                                </div>
                                             )}
                                         </td>
-                                        <td className="px-6 py-5 whitespace-nowrap">
-                                            <span className={`px-3 py-1 inline-flex text-xs font-bold rounded-full border ${
+                                        <td className="px-8 py-6 whitespace-nowrap">
+                                            <span className={`px-3 py-1 inline-flex text-[9px] font-black rounded-full border uppercase tracking-widest ${
                                                 land.status === 'listed_for_sale' ? 'bg-green-50 text-green-700 border-green-200' :
                                                 land.status === 'verified' ? 'bg-blue-50 text-blue-700 border-blue-200' :
                                                 'bg-yellow-50 text-yellow-700 border-yellow-200'
                                             }`}>
-                                                {land.status.replace(/_/g, ' ').toUpperCase()}
+                                                {land.status.replace(/_/g, ' ')}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-5 whitespace-nowrap text-sm font-medium">
+                                        <td className="px-8 py-6 whitespace-nowrap">
                                             <div className="flex items-center gap-3">
                                                 {land.status === 'verified' && (
                                                     <button
                                                         onClick={() => handleListForSale(land._id, priceInputs[land._id])}
-                                                        className="px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white text-xs font-extrabold rounded-xl transition-all shadow-md shadow-green-500/20"
+                                                        className="px-5 py-2 bg-[#1E3A5F] hover:bg-[#1D4ED8] text-white text-[10px] font-black rounded-xl transition-all shadow-md shadow-blue-500/10 uppercase tracking-widest"
                                                     >
-                                                        List for Sale
+                                                        Deploy Listing
                                                     </button>
                                                 )}
                                                 {land.status === 'listed_for_sale' && (
                                                     <button
                                                         onClick={() => toggleOffers(land._id)}
-                                                        className={`flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold rounded-xl transition-all shadow-sm ${
+                                                        className={`flex items-center gap-2 px-5 py-2 text-[10px] font-black rounded-xl transition-all border ${
                                                             expandedOffers[land._id] 
-                                                              ? 'bg-gray-800 text-white hover:bg-gray-900 border border-transparent' 
-                                                              : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'
-                                                        }`}
+                                                              ? 'bg-slate-800 text-white border-transparent' 
+                                                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                                        } uppercase tracking-widest`}
                                                     >
-                                                        {expandedOffers[land._id] ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                                                        OFFERS {offerCounts[land._id] > 0 && <span className="ml-1 bg-blue-600 text-white px-2 py-0.5 rounded-full text-[10px] font-black">{offerCounts[land._id]}</span>}
+                                                        {expandedOffers[land._id] ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                                        Proposals {(offerCounts[land._id] || 0) > 0 && <span className="ml-1 bg-blue-600 text-white px-1.5 py-0.5 rounded-full text-[9px] leading-none">{(offerCounts[land._id] || 0)}</span>}
                                                     </button>
                                                 )}
                                             </div>
@@ -319,8 +359,8 @@ const MyLandsPage = () => {
                                     </tr>
                                     {/* Expandable offers panel */}
                                     {expandedOffers[land._id] && (
-                                        <tr>
-                                            <td colSpan={7} className="p-0 border-b border-gray-100 bg-gray-50/50 shadow-inner">
+                                        <tr className="bg-slate-50/30">
+                                            <td colSpan={7} className="p-0 border-b border-slate-100 shadow-inner">
                                                 <OffersPanel
                                                     land={land}
                                                     onOfferActioned={() => setOfferCounts(prev => ({ ...prev, [land._id]: 0 }))}

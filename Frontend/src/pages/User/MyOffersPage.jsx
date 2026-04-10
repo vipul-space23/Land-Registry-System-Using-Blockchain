@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { MapPin, Clock, CheckCircle, XCircle, Hourglass, FileText } from 'lucide-react';
+import { MapPin, Clock, CheckCircle, XCircle, Hourglass, FileText, AlertCircle, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
 
 const statusConfig = {
-    pending:  { icon: <Hourglass className="w-4 h-4" />, className: 'bg-yellow-100 text-yellow-800', label: 'Pending' },
-    accepted: { icon: <CheckCircle className="w-4 h-4" />, className: 'bg-green-100 text-green-800', label: 'Accepted' },
-    rejected: { icon: <XCircle className="w-4 h-4" />, className: 'bg-red-100 text-red-800',    label: 'Rejected' },
-    completed: { icon: <CheckCircle className="w-4 h-4" />, className: 'bg-blue-100 text-blue-800', label: 'Purchased' },
-    unavailable: { icon: <XCircle className="w-4 h-4" />, className: 'bg-gray-100 text-gray-800', label: 'No longer available' },
+    pending:  { icon: <Hourglass className="w-3.5 h-3.5" />, className: 'bg-yellow-50 text-yellow-700 border-yellow-200', label: 'Processing Proposal' },
+    accepted: { icon: <CheckCircle className="w-3.5 h-3.5" />, className: 'bg-blue-50 text-[#1E3A5F] border-blue-200', label: 'Proposal Approved' },
+    rejected: { icon: <XCircle className="w-3.5 h-3.5" />, className: 'bg-red-50 text-red-700 border-red-200', label: 'Proposal Declined' },
+    completed: { icon: <CheckCircle className="w-3.5 h-3.5" />, className: 'bg-green-50 text-green-700 border-green-200', label: 'Record Acquired' },
+    unavailable: { icon: <XCircle className="w-3.5 h-3.5" />, className: 'bg-slate-50 text-slate-500 border-slate-200', label: 'De-listed Record' },
 };
 
 const MyOffersPage = () => {
@@ -30,106 +30,123 @@ const MyOffersPage = () => {
         fetchOffers();
     }, [isAuthenticated]);
 
-    if (loading) return <div className="text-center py-10 text-gray-500">Loading your offers…</div>;
-    if (!isAuthenticated) return <div className="text-center py-10">Please log in.</div>;
+    if (loading) return <div className="text-center py-20 text-slate-400 font-black text-xs uppercase tracking-widest animate-pulse">Querying Propasal History...</div>;
+    if (!isAuthenticated) return <div className="text-center py-20 text-slate-500 font-bold">Authentication required to view offer history.</div>;
 
     return (
-        <div className="w-full bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden mb-12">
-            {/* Header Banner */}
-            <div className="bg-gradient-to-br from-[#123962] to-[#101828] p-8 md:p-10 relative overflow-hidden">
-                <div className="absolute top-0 right-0 -mt-8 -mr-8 w-40 h-40 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-                <div className="absolute bottom-0 left-0 -mb-8 -ml-8 w-40 h-40 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20"></div>
-                <div className="relative z-10 flex items-center space-x-4">
-                    <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20">
-                        <FileText className="h-8 w-8 text-blue-300" />
+        <div className="space-y-10">
+            {/* Page Header */}
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-2 border-b border-slate-100">
+                <div className="flex items-center gap-4 text-center md:text-left">
+                    <div className="w-12 h-12 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <FileText className="w-6 h-6 text-[#1E3A5F]" />
                     </div>
                     <div>
-                        <h2 className="text-3xl font-extrabold text-white tracking-tight">My Offers</h2>
-                        <p className="text-blue-200/80 mt-1 text-sm max-w-md">
-                            Track the status of your offers on properties across the marketplace.
-                        </p>
+                        <h1 className="text-2xl font-black text-[#1E3A5F] tracking-tight uppercase">My Active Proposals</h1>
+                        <p className="text-slate-500 text-sm font-semibold italic">Monitor the status of your offers on verified property records.</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3">
+                    <div className="flex flex-col items-end">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ongoing Bids</span>
+                        <span className="text-sm font-black text-[#1E3A5F]">{offers.filter(o => o.status === 'pending').length} Active</span>
                     </div>
                 </div>
             </div>
 
-            <div className="p-6 md:p-8 bg-gray-50/30">
-                {error && <div className="p-4 mb-6 text-sm text-red-800 bg-red-50 rounded-xl border border-red-200 animate-in fade-in">{error}</div>}
-
-            {offers.length === 0 && !error && (
-                <div className="text-center py-16">
-                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Hourglass className="w-8 h-8 text-blue-400" />
-                    </div>
-                    <p className="text-gray-500 text-lg">You haven't made any offers yet.</p>
-                    <p className="text-gray-400 text-sm mt-1">Browse the marketplace and make an offer on a property!</p>
+            {error && (
+                <div className="p-5 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-4 text-red-800 text-sm font-bold animate-in fade-in">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                    {error}
                 </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {offers.map(offer => {
-                    const prop = offer.property;
-                    const displayAddress = prop ? `${prop.propertyAddress}${prop.district ? `, ${prop.district}` : ''}` : 'Property unavailable';
+            {offers.length === 0 && !error ? (
+                <div className="max-w-4xl mx-auto py-12 text-center bg-white border border-slate-200 rounded-3xl p-12 shadow-sm">
+                    <div className="w-16 h-16 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-6 text-[#1E3A5F]">
+                        <Hourglass className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-xl font-black text-[#1E3A5F] mb-2 uppercase tracking-tight">No Active Proposals</h3>
+                    <p className="text-slate-500 font-medium mb-8">You haven't made any offers on property records yet.</p>
+                    <Link to="/user-dashboard/browse-marketplace" className="inline-flex items-center px-8 py-3 bg-[#1E3A5F] text-white font-black text-xs uppercase tracking-widest rounded-xl hover:bg-[#1D4ED8] transition-all shadow-lg shadow-blue-500/10">Browse Registry</Link>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {offers.map(offer => {
+                        const prop = offer.property;
+                        const displayAddress = prop ? (prop.propertyAddress || 'Verified Record') : 'Legacy Record';
 
-                    let effectiveStatus = offer.status;
-                    if (offer.status === 'accepted') {
-                        const isOwner = prop && (prop.owner === user?._id || prop.owner?._id === user?._id);
-                        if (isOwner) {
-                            effectiveStatus = 'completed';
-                        } else if (prop && prop.status !== 'listed_for_sale') {
-                            effectiveStatus = 'unavailable';
+                        let effectiveStatus = offer.status;
+                        if (offer.status === 'accepted') {
+                            const isOwner = prop && (prop.owner === user?._id || prop.owner?._id === user?._id);
+                            if (isOwner) {
+                                effectiveStatus = 'completed';
+                            } else if (prop && prop.status !== 'listed_for_sale') {
+                                effectiveStatus = 'unavailable';
+                            }
                         }
-                    }
 
-                    const cfg = statusConfig[effectiveStatus] || statusConfig.pending;
+                        const cfg = statusConfig[effectiveStatus] || statusConfig.pending;
 
-                    return (
-                        <div key={offer._id} className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow">
-                            {/* Status bar */}
-                            <div className={`px-5 py-2 flex items-center gap-2 text-sm font-semibold ${cfg.className}`}>
-                                {cfg.icon}
-                                {cfg.label}
-                                {effectiveStatus === 'accepted' && (
-                                    <Link to={`/user-dashboard/property/${prop?._id}`} className="ml-auto text-xs font-normal opacity-75 hover:underline flex items-center">
-                                        The seller accepted your offer! Click here to complete purchase ↗
-                                    </Link>
-                                )}
-                                {effectiveStatus === 'rejected' && (
-                                    <span className="ml-auto text-xs font-normal opacity-75">Try making another offer or browse other properties.</span>
-                                )}
-                            </div>
+                        return (
+                            <div key={offer._id} className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl hover:border-blue-100 group">
+                                {/* Status bar */}
+                                <div className={`px-6 py-3.5 flex items-center gap-2.5 text-[10px] font-black uppercase tracking-widest border-b ${cfg.className}`}>
+                                    {cfg.icon}
+                                    {cfg.label}
+                                </div>
 
-                            <div className="p-5">
-                                <div className="flex items-start justify-between gap-4">
-                                    <div>
-                                        <h3 className="font-bold text-gray-900 mb-1 leading-tight">{displayAddress}</h3>
-                                        {prop && (
-                                            <p className="text-xs text-gray-500 flex items-center gap-1">
-                                                <MapPin className="w-3 h-3" /> {prop.area} {prop.areaUnit || 'sq m'} · Listed at {prop.price} ETH
-                                            </p>
+                                <div className="p-7 flex flex-col h-full">
+                                    <div className="flex items-start justify-between gap-4 mb-6">
+                                        <div>
+                                            <h3 className="text-lg font-black text-[#1E3A5F] leading-tight flex items-center gap-2 uppercase tracking-tight group-hover:text-[#1D4ED8] transition-colors">{displayAddress}</h3>
+                                            {prop && (
+                                                <p className="text-[10px] font-black text-slate-400 mt-1 uppercase tracking-widest flex items-center gap-1.5">
+                                                    <MapPin className="w-3.5 h-3.5 text-red-400" /> {prop.district} · {prop.area} SQ FT
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100 flex items-center justify-between mb-6">
+                                        <div className="flex flex-col">
+                                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Proposed Stake</span>
+                                            <span className="text-xl font-black text-green-600 tracking-tight">{offer.offerPrice} ETH</span>
+                                        </div>
+                                        <div className="w-px h-8 bg-slate-200" />
+                                        <div className="flex flex-col text-right">
+                                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Market Price</span>
+                                            <span className="text-sm font-black text-[#1E3A5F]">{prop?.price || '-'} ETH</span>
+                                        </div>
+                                    </div>
+
+                                    {offer.message && (
+                                        <div className="mb-6 p-4 bg-slate-50/50 rounded-2xl border border-slate-100 italic text-xs text-slate-600 font-medium">
+                                            "{offer.message}"
+                                        </div>
+                                    )}
+
+                                    <div className="mt-auto flex items-center justify-between pt-6 border-t border-slate-50">
+                                        <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                            <Clock className="w-3.5 h-3.5" />
+                                            {new Date(offer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                        </div>
+
+                                        {effectiveStatus === 'accepted' && (
+                                            <Link 
+                                                to={`/user-dashboard/property/${prop?._id}`} 
+                                                className="inline-flex items-center gap-2 text-[10px] font-black text-[#1E3A5F] uppercase tracking-widest hover:text-[#1D4ED8] transition-all"
+                                            >
+                                                Finalize Ownership <ArrowRight className="w-3.5 h-3.5" />
+                                            </Link>
                                         )}
                                     </div>
-                                    <div className="text-right flex-shrink-0">
-                                        <p className="text-2xl font-bold text-green-600">{offer.offerPrice} ETH</p>
-                                        <p className="text-xs text-gray-400">Your offer</p>
-                                    </div>
-                                </div>
-
-                                {offer.message && (
-                                    <div className="mt-3 bg-gray-50 rounded-lg px-4 py-2 text-sm text-gray-600 italic">
-                                        "{offer.message}"
-                                    </div>
-                                )}
-
-                                <div className="mt-4 flex items-center gap-1 text-xs text-gray-400">
-                                    <Clock className="w-3.5 h-3.5" />
-                                    Submitted {new Date(offer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                                 </div>
                             </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
+                        );
+                    })}
+                </div>
+            )}
         </div>
     );
 };

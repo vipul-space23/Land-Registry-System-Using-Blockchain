@@ -6,7 +6,6 @@ import {ethers} from 'ethers';
 export const protect = async (req, res, next) => {
   let token = req.cookies.jwt;
 
-  // Check Authorization header if cookie not present
   if (!token && req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
     token = req.headers.authorization.split(" ")[1];
   }
@@ -19,6 +18,26 @@ export const protect = async (req, res, next) => {
     next();
   } catch (err) {
     res.status(401).json({ message: "Not authorized, token failed" });
+  }
+};
+
+// Soft protect: populates req.user if token exists, but doesn't block if not
+export const optionalProtect = async (req, res, next) => {
+  let token = req.cookies.jwt;
+
+  if (!token && req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
+    token = req.headers.authorization.split(" ")[1];
+  }
+
+  if (!token) return next();
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findById(decoded.id).select("-password");
+    next();
+  } catch (err) {
+    // If token is invalid, we just proceed as guest
+    next();
   }
 };
 

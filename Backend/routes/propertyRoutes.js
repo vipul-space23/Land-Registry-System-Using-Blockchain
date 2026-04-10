@@ -15,7 +15,7 @@ import {
   withdrawListing
 } from '../controllers/propertyController.js';
 
-import { protect, isVerifier } from '../middlewares/authMiddleware.js';
+import { protect, isVerifier, optionalProtect } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
@@ -57,9 +57,9 @@ router.post('/:id/finalize-listing', protect, finalizeListingForSale);
 router.post('/:id/withdraw-listing', protect, withdrawListing);
 
 router.get('/my-properties', protect, getMyProperties);
-router.get('/marketplace',protect, getMarketplaceProperties,authMiddleware);
+router.get('/marketplace', protect, getMarketplaceProperties);
 router.post('/:id/confirm-sale', protect, confirmSale);
 router.get('/all', getAllProperties);
-router.get('/:id', getPropertyById);
+router.get('/:id', optionalProtect, getPropertyById);
 
 export default router

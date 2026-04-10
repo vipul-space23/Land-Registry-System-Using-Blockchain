@@ -396,6 +396,7 @@ export const finalizeListingForSale = async (req, res) => {
     // Update property in DB
     property.status = 'listed_for_sale';
     property.price = Number(price);
+    property.originalPrice = Number(price);
     await property.save();
 
     res.status(200).json({
@@ -438,8 +439,7 @@ export const withdrawListing = async (req, res) => {
     property.status = 'verified';
     property.withdrawalTransactionHash = withdrawTxHash;
     property.withdrawnAt = new Date();
-    // Keep the price but it's no longer for sale
-    // Optionally, you could clear the price: property.price = null;
+    property.isWithdrawn = true;
 
     const updatedProperty = await property.save();
 
@@ -470,31 +470,84 @@ export const getMyProperties = async (req, res) => {
 };
 
 export const getMarketplaceProperties = async (req, res) => {
-    try {
-        const currentUserId = req.user._id; // Assuming auth middleware sets req.user
+  try {
+    const currentUserId = req.user._id;
 
-        const properties = await Property.find({ 
-            status: 'listed_for_sale',
-            owner: { $ne: currentUserId } // Exclude current user's properties
-        })
-        .populate('owner', 'name email');
+    // Fetch properties and populate acceptedOffer.buyer to check reservation status.
+    const properties = await Property.find({
+      status: 'listed_for_sale',
+      owner: { $ne: currentUserId }
+    })
+    .populate('owner', 'name email')
+    .populate({
+      path: 'acceptedOffer',
+      populate: { path: 'buyer', select: '_id' }
+    });
 
-        res.json(properties);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
-    }
+    // Transform results: if property has an accepted offer for someone else, mark it as reserved.
+    const transformedProperties = properties.map(prop => {
+      const propObj = prop.toObject();
+      if (propObj.acceptedOffer) {
+        const buyerId = propObj.acceptedOffer.buyer?._id || propObj.acceptedOffer.buyer;
+        const buyerIdStr = buyerId?.toString();
+        const currentUserIdStr = currentUserId?.toString();
+        const ownerIdStr = propObj.owner?._id?.toString() || propObj.owner?.toString();
+
+        if (buyerIdStr && buyerIdStr !== currentUserIdStr && ownerIdStr !== currentUserIdStr) {
+          propObj.isReserved = true;
+          propObj.price = propObj.originalPrice || propObj.price;
+        } else if (buyerIdStr && buyerIdStr === currentUserIdStr) {
+          propObj.isReserved = false; // ✅ Unlock for the buyer
+          propObj.price = propObj.acceptedOffer.offerPrice;
+        }
+      }
+      return propObj;
+    });
+
+    res.json(transformedProperties);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
 };
 
 export const getPropertyById = async (req, res) => {
   try {
-    const property = await Property.findById(req.params.id).populate('owner', 'name email phone');
+    const currentUserId = req.user?._id;
+    const property = await Property.findById(req.params.id)
+      .populate('owner', 'name email phone')
+      .populate({
+        path: 'acceptedOffer',
+        populate: { path: 'buyer', select: '_id' }
+      });
+
     if (property) {
-      res.json(property);
+      const propObj = property.toObject();
+      
+      // Dynamic price logic for accepted offers
+      if (propObj.acceptedOffer) {
+        const buyerId = propObj.acceptedOffer.buyer?._id || propObj.acceptedOffer.buyer;
+        const buyerIdStr = buyerId?.toString();
+        const currentUserIdStr = currentUserId?.toString();
+        const ownerIdStr = propObj.owner?._id?.toString() || propObj.owner?.toString();
+
+        if (currentUserIdStr && buyerIdStr && buyerIdStr === currentUserIdStr) {
+          propObj.price = propObj.acceptedOffer.offerPrice;
+          propObj.isReserved = false; // ✅ Unlock for the buyer
+        } else if (ownerIdStr === currentUserIdStr) {
+          propObj.isReserved = false;
+        } else {
+          propObj.price = propObj.originalPrice || propObj.price;
+          propObj.isReserved = true;
+        }
+      }
+
+      res.json(propObj);
     } else {
       res.status(404).json({ message: 'Property not found' });
     }
   } catch (error) {
+    console.error(error);
     res.status(500).json({ message: 'Server Error' });
   }
 };

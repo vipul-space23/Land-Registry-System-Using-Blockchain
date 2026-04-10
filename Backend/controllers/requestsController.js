@@ -1,5 +1,6 @@
 import Property from '../models/propertyModel.js';
 import User from '../models/userModel.js';
+import Offer from '../models/offerModel.js'; // ✅ Added Offer import
 import { ethers } from 'ethers';
 import fs from 'fs';
 import path from 'path';
@@ -198,19 +199,56 @@ export const getSellerSales = async (req, res) => {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
-// In your backend routes
-// app.get('/api/requests/pending-offers/:sellerAddress', async (req, res) => {
-//   try {
-//     const { sellerAddress } = req.params;
-    
-//     // Query your database for pending purchase requests
-//     const pendingOffers = await PurchaseRequest.find({
-//       seller: sellerAddress,
-//       status: 'pending' // or whatever status indicates active offers
-//     });
-    
-//     res.json(pendingOffers);
-//   } catch (error) {
-//     res.status(500).json({ error: 'Failed to fetch pending offers' });
-//   }
-// });
+// Get all 'Accepted' offers for a user (either as buyer or seller) to show in 'Active Escrows'
+export const getPendingOffers = async (req, res) => {
+  try {
+    const { walletAddress } = req.params;
+    if (!walletAddress) {
+      return res.status(400).json({ message: 'Wallet address is required' });
+    }
+
+    // 1. Find user by wallet address
+    const user = await User.findOne({ walletAddress: { $regex: new RegExp(`^${walletAddress}$`, 'i') } });
+    if (!user) {
+      return res.status(200).json([]); // No user found, return empty active escrows
+    }
+
+    // 2. Find all 'accepted' offers where user is either the buyer
+    //    OR the owner of the associated property.
+    const activeOffers = await Offer.find({
+      status: 'accepted'
+    })
+    .populate({
+      path: 'property',
+      match: { status: { $ne: 'sold' } }, // Only if property is not yet 'sold'
+      select: 'tokenId title price owner'
+    })
+    .populate('buyer', 'name email walletAddress');
+
+    // 3. Filter offers to only those where the user is involved and the property exists
+    const filteredOffers = activeOffers.filter(offer => {
+      if (!offer.property) return false;
+      const isBuyer = offer.buyer._id.toString() === user._id.toString();
+      const isSeller = offer.property.owner.toString() === user._id.toString();
+      return isBuyer || isSeller;
+    });
+
+    // 4. Transform data for the frontend (to match expected columns)
+    const formattedOffers = filteredOffers.map(offer => ({
+      _id: offer._id,
+      tokenId: offer.property.tokenId,
+      offerAmount: offer.offerPrice,
+      status: 'Awaiting Settlement',
+      buyer: {
+        name: offer.buyer.name,
+        walletAddress: offer.buyer.walletAddress
+      },
+      type: (offer.buyer._id.toString() === user._id.toString()) ? 'Buying' : 'Selling'
+    }));
+
+    res.status(200).json(formattedOffers);
+  } catch (error) {
+    console.error('Error fetching pending offers:', error);
+    res.status(500).json({ message: 'Server error while fetching active escrows', error: error.message });
+  }
+};

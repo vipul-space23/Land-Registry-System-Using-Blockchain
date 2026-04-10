@@ -63,10 +63,10 @@ export const acceptOffer = async (req, res) => {
     offer.status = 'accepted';
     await offer.save();
 
-    // Update the property's listed price in the DB to match the accepted offer price
+    // Link this accepted offer to the property
     const propertyToUpdate = await Property.findById(offer.property._id);
     if (propertyToUpdate) {
-      propertyToUpdate.price = offer.offerPrice;
+      propertyToUpdate.acceptedOffer = offerId;
       await propertyToUpdate.save();
     }
 

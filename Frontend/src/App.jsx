@@ -71,7 +71,7 @@ function App() {
   return (
     <BuyerProvider>
       <ScrollToTop />
-      <div className="bg-gray-100 text-gray-800 min-h-screen flex flex-col uppercase font-sans">
+      <div className="bg-slate-50 text-gray-800 min-h-screen flex flex-col font-sans">
         {!hideHeader && <Header />}
 
         <div className="flex-grow">
@@ -135,7 +135,7 @@ function App() {
                 }
               />
               <Route
-                path="/ldr/registerd-properties"
+                path="/ldr/registered-properties"
                 element={
                   <LdrLayout activeTab="verify">
                     <RegisteredPropertiesPage />

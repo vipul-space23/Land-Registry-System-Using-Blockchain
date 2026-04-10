@@ -9,10 +9,17 @@ import fs from 'fs';
 // @access  Private/Verifier
 export const getVerifiedUsers = async (req, res) => {
   try {
-    const verifiedUsers = await User.find({ 
-        kycStatus: 'verified', 
-        role: 'user' 
-      })
+    const { email } = req.query;
+    const filter = { 
+      kycStatus: 'verified', 
+      role: 'user' 
+    };
+
+    if (email) {
+      filter.email = { $regex: `^${email}`, $options: 'i' };
+    }
+
+    const verifiedUsers = await User.find(filter)
       .select('-password')
       .sort({ updatedAt: -1 });
 

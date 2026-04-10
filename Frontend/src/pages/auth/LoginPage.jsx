@@ -206,16 +206,27 @@ const handleWalletLogin = async () => {
 
 
     return (
-        <div className="min-h-screen bg-gray-50 relative flex flex-col justify-center items-center p-4 overflow-hidden">
+        <div className="min-h-screen relative flex flex-col justify-center items-center p-4 overflow-hidden" style={{ backgroundColor: '#F8FAFC' }}>
             {/* Soft decorative background elements */}
-            <div className="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-blue-100/50 blur-3xl"></div>
-            <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-72 h-72 rounded-full bg-purple-100/50 blur-3xl"></div>
+            <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-blue-50 blur-3xl"></div>
+            <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-blue-50 blur-3xl"></div>
 
-            <div className="w-full max-w-md bg-white border border-gray-100 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-8 sm:p-10 relative z-10 flex flex-col items-center">
+            {/* Government branding at top */}
+            <div className="flex items-center gap-2.5 mb-8 relative z-10">
+              <div className="w-9 h-9 bg-[#1E3A5F] rounded-lg flex items-center justify-center shadow-sm">
+                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+              </div>
+              <div>
+                <div className="text-[#1E3A5F] font-black text-base tracking-tight leading-none">Land Registry</div>
+                <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-widest">Government Portal</div>
+              </div>
+            </div>
+
+            <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8 sm:p-10 relative z-10 flex flex-col items-center">
                 
                 {/* Header Section */}
-                <div className="w-16 h-16 bg-blue-50/80 border border-blue-100 rounded-2xl flex items-center justify-center mb-6 shadow-sm">
-                    <LogIn className="w-8 h-8 text-blue-600" />
+                <div className="w-14 h-14 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-center mb-5 shadow-sm">
+                    <LogIn className="w-7 h-7 text-[#1E3A5F]" />
                 </div>
                 
                 <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight mb-2">
@@ -262,7 +273,7 @@ const handleWalletLogin = async () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full flex justify-center py-3.5 px-4 rounded-xl text-white font-bold text-base bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+                        className="w-full flex justify-center py-3.5 px-4 rounded-xl text-white font-bold text-base bg-[#1E3A5F] hover:bg-[#2A5298] transition-colors shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed mt-2"
                     >
                         {loading ? 'Signing in...' : 'Sign In'}
                     </button>
@@ -303,7 +314,7 @@ const handleWalletLogin = async () => {
                 <div className="w-full mt-8 pt-6 border-t border-gray-100 text-center">
                     <p className="text-sm text-gray-500 font-medium">
                         Don't have an account?{' '}
-                        <Link to="/register" className="font-bold text-blue-600 hover:text-blue-700 transition-colors">
+                        <Link to="/register" className="font-bold text-[#1D4ED8] hover:text-[#1E3A5F] transition-colors">
                             Sign up here
                         </Link>
                     </p>

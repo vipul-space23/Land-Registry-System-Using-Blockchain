@@ -1,44 +1,47 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Loader2, AlertCircle, Home, Search, ExternalLink } from 'lucide-react';
+import { Loader2, AlertCircle, Home, Search, ExternalLink, FileText } from 'lucide-react';
 
-// Component for each row in the properties table
+const Th = ({ children, center }) => (
+  <th className={`px-5 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider ${center ? 'text-center' : 'text-left'}`}>
+    {children}
+  </th>
+);
+
 const PropertyRow = ({ property }) => (
-  <tr className="hover:bg-gray-50">
-    <td className="px-6 py-4 whitespace-nowrap">
-      <div className="text-sm font-medium text-gray-900">{property.propertyId}</div>
-      <div className="text-xs text-gray-500">{property.surveyNumber}</div>
+  <tr className="hover:bg-slate-50 transition-colors group">
+    <td className="px-5 py-4">
+      <div className="text-sm font-bold text-[#1E3A5F]">{property.propertyId}</div>
+      <div className="text-xs text-slate-400 font-mono">{property.surveyNumber}</div>
     </td>
-    <td className="px-6 py-4 whitespace-nowrap">
-      <div className="text-sm text-gray-900">{property.ownerName}</div>
-      <div
-        className="text-xs text-gray-500 font-mono"
-        title={property.ownerWalletAddress}
-      >
-        {`${property.ownerWalletAddress.substring(0, 6)}...${property.ownerWalletAddress.substring(
-          38
-        )}`}
+    <td className="px-5 py-4">
+      <div className="text-sm font-semibold text-slate-800">{property.ownerName}</div>
+      <div className="text-xs text-slate-400 font-mono" title={property.ownerWalletAddress}>
+        {`${property.ownerWalletAddress.substring(0, 8)}...${property.ownerWalletAddress.slice(-6)}`}
       </div>
     </td>
-    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-      {property.propertyAddress}, {property.district}
+    <td className="px-5 py-4">
+      <div className="text-sm text-slate-600">
+        {property.propertyAddress}, <span className="font-medium">{property.district}</span>
+      </div>
     </td>
-    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 text-center">
-      {property.area} sq ft
+    <td className="px-5 py-4 text-center">
+      <span className="text-sm font-medium text-slate-600">{property.area} <span className="text-slate-400 text-xs">sq ft</span></span>
     </td>
-    <td className="px-6 py-4 whitespace-nowrap text-center">
-      <span className="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+    <td className="px-5 py-4 text-center">
+      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 border border-green-200 text-green-700 text-xs font-bold rounded-full">
+        <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
         Registered
       </span>
     </td>
-    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
+    <td className="px-5 py-4 text-center">
       <a
         href={`https://sepolia.etherscan.io/tx/${property.transactionHash}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-indigo-600 hover:text-indigo-900 inline-flex items-center"
+        className="inline-flex items-center gap-1.5 text-[#1D4ED8] hover:text-[#1E3A5F] text-xs font-semibold hover:underline transition-colors"
       >
-        View Tx <ExternalLink className="h-4 w-4 ml-1" />
+        View Tx <ExternalLink className="w-3 h-3" />
       </a>
     </td>
   </tr>
@@ -54,39 +57,25 @@ export default function RegisteredPropertiesPage() {
 
   useEffect(() => {
     const fetchProperties = async () => {
-      if (!user?.token) {
-        setError('You are not authorized to view this page.');
-        setLoading(false);
-        return;
-      }
-
+      if (!user?.token) { setError('You are not authorized to view this page.'); setLoading(false); return; }
       try {
         const response = await fetch('http://localhost:5000/api/properties/all', {
           method: 'GET',
-          headers: {
-            Authorization: `Bearer ${user.token}`, // Correct token
-          },
+          headers: { Authorization: `Bearer ${user.token}` },
         });
-
         if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.message || 'Failed to fetch properties.');
         }
-
         const data = await response.json();
         setProperties(data);
         setFilteredProperties(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { setError(err.message); }
+      finally { setLoading(false); }
     };
-
     fetchProperties();
   }, [user]);
 
-  // Handle search filtering
   useEffect(() => {
     const results = properties.filter(
       (prop) =>
@@ -98,80 +87,76 @@ export default function RegisteredPropertiesPage() {
     setFilteredProperties(results);
   }, [searchTerm, properties]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        <span className="ml-2 text-gray-600">Loading Registered Properties...</span>
-      </div>
-    );
-  }
+  if (loading) return (
+    <div className="flex items-center justify-center gap-3 py-16 text-slate-500">
+      <Loader2 className="w-5 h-5 animate-spin text-[#1E3A5F]" />
+      <span className="text-sm font-medium">Loading registered properties…</span>
+    </div>
+  );
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-red-600 p-4">
-        <AlertCircle className="h-8 w-8 mb-2" />
-        <p className="text-center font-semibold">Error loading properties</p>
-        <p className="text-center text-sm">{error}</p>
+  if (error) return (
+    <div className="flex flex-col items-center justify-center py-16 gap-3">
+      <div className="w-12 h-12 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center">
+        <AlertCircle className="w-6 h-6 text-red-500" />
       </div>
-    );
-  }
+      <p className="text-red-600 text-sm font-semibold">{error}</p>
+    </div>
+  );
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="sm:flex sm:items-center sm:justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center">
-            <Home className="h-6 w-6 mr-3 text-blue-600" />
-            All Registered Properties
-          </h1>
-          <p className="text-gray-600 mt-1">
-            A complete list of all properties registered on the blockchain.
-          </p>
+    <div>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7">
+        <div className="flex items-center gap-4">
+          <div className="w-11 h-11 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-center flex-shrink-0">
+            <FileText className="w-5 h-5 text-[#1E3A5F]" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black text-[#1E3A5F] tracking-tight">
+              Registered Properties
+              <span className="text-slate-400 font-semibold text-base ml-2">({filteredProperties.length})</span>
+            </h1>
+            <p className="text-slate-500 text-sm mt-0.5">All properties registered on the blockchain</p>
+          </div>
         </div>
-        <div className="mt-4 sm:mt-0 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
-            placeholder="Search by ID, owner, address..."
+            placeholder="Search by ID, owner, address…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+            className="pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A5F]/20 focus:border-[#1E3A5F] transition-all bg-white w-64"
           />
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+      {/* Table */}
+      <div className="rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           {filteredProperties.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">
-              <p>No properties found matching your search criteria.</p>
+            <div className="flex flex-col items-center justify-center py-16 gap-3">
+              <div className="w-14 h-14 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center">
+                <Home className="w-7 h-7 text-slate-400" />
+              </div>
+              <p className="text-slate-500 text-sm font-medium">No properties found</p>
+              {searchTerm && <p className="text-slate-400 text-xs">Try a different search term</p>}
             </div>
           ) : (
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-slate-100">
+              <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Property Details
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Owner
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Address
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Area
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Transaction
-                  </th>
+                  <Th>Property Details</Th>
+                  <Th>Owner</Th>
+                  <Th>Address</Th>
+                  <Th center>Area</Th>
+                  <Th center>Status</Th>
+                  <Th center>Transaction</Th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-slate-100">
                 {filteredProperties.map((property) => (
                   <PropertyRow key={property._id} property={property} />
                 ))}

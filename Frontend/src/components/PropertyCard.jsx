@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, DollarSign, Ruler, CircleUser, X, MessageSquare } from 'lucide-react';
+import { MapPin, DollarSign, Ruler, CircleUser, X, MessageSquare, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const PropertyCard = ({ property }) => {
@@ -12,12 +12,10 @@ const PropertyCard = ({ property }) => {
 
     if (!property) return null;
 
-    const ownerName = property?.owner?.name || 'N/A';
-    const ownerEmail = property?.owner?.email || 'N/A';
-    const displayAddress = `${property.propertyAddress}${property.district ? `, ${property.district}` : ''}`;
-    const fallbackImage = 'https://placehold.co/800x400/e2e8f0/64748b?text=No+Image';
+    const ownerName = property?.owner?.name || property.ownerName || 'Verified Owner';
+    const displayAddress = property.propertyAddress || 'No Address Provided';
+    const fallbackImage = 'https://placehold.co/800x400/f8fafc/1e3a5f?text=Property+Record';
 
-    // Don't show "Make Offer" to the property owner themselves
     const isOwner = user && property?.owner?._id && user._id === property.owner._id.toString();
 
     const handleSubmitOffer = async (e) => {
@@ -50,60 +48,87 @@ const PropertyCard = ({ property }) => {
 
     return (
         <>
-            <div className="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+            <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden flex flex-col transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 group">
                 {/* Property Image */}
-                <div className="h-48 w-full">
+                <div className="h-56 w-full relative overflow-hidden">
                     <img
                         src={property.image || fallbackImage}
-                        alt={displayAddress || 'Property Image'}
-                        className="w-full h-full object-cover"
+                        alt={displayAddress}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         onError={(e) => { e.target.src = fallbackImage; }}
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-60" />
+                    
+                    {/* Status Badge */}
+                    <div className="absolute top-4 left-4 flex gap-2">
+                        {property.isReserved ? (
+                            <div className="bg-red-500/95 text-white text-[10px] font-black px-3 py-1.5 rounded-full backdrop-blur-md shadow-lg flex items-center gap-1.5 tracking-widest border border-white/20">
+                                <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span>
+                                RESERVED
+                            </div>
+                        ) : (
+                            <div className="bg-blue-600/95 text-white text-[10px] font-black px-3 py-1.5 rounded-full backdrop-blur-md shadow-lg flex items-center gap-1.5 tracking-widest border border-white/20">
+                                <ShieldCheck className="w-3 h-3" />
+                                VERIFIED
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
+                         <div className="bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-white/20 shadow-lg">
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block leading-none mb-0.5">Price</span>
+                            <span className="text-sm font-black text-[#1E3A5F]">{property.price} ETH</span>
+                         </div>
+                    </div>
                 </div>
 
-                <div className="p-6 flex flex-col flex-grow">
-                    <h3 className="text-2xl font-bold text-gray-900 truncate mb-2" title={displayAddress}>
-                        {displayAddress}
-                    </h3>
-
-                    <div className="flex items-center justify-between mb-4 text-gray-700">
-                        <p className="flex items-center text-xl font-semibold text-green-600">
-                            <DollarSign className="w-5 h-5 mr-1.5" />
-                            {property.price} ETH
-                        </p>
-                        <p className="flex items-center text-md">
-                            <Ruler className="w-5 h-5 mr-1.5" />
-                            {property.area} {property.areaUnit ? property.areaUnit.replace('_', ' ') : 'sq m'}
+                <div className="p-7 flex flex-col flex-grow">
+                    <div className="mb-4">
+                        <h3 className="text-xl font-black text-[#1E3A5F] truncate leading-tight tracking-tight uppercase" title={displayAddress}>
+                            {displayAddress}
+                        </h3>
+                        <p className="flex items-center text-xs font-bold text-slate-400 mt-1 uppercase tracking-tight">
+                            <MapPin className="w-3.5 h-3.5 mr-1 text-red-400" /> {property.district || 'Verified Area'}
                         </p>
                     </div>
 
-                    <hr className="my-4" />
-
-                    <div className="mb-5">
-                        <h4 className="text-sm font-semibold text-gray-500 mb-2">OWNED BY</h4>
-                        <div className="flex items-center space-x-3">
-                            <CircleUser className="w-10 h-10 text-gray-400" />
-                            <div>
-                                <p className="font-bold text-gray-800">{ownerName}</p>
-                                <p className="text-sm text-gray-500">{ownerEmail}</p>
+                    <div className="flex items-center gap-6 mb-6">
+                        <div className="flex flex-col">
+                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1 leading-none">Total Area</span>
+                            <div className="flex items-center text-sm font-black text-slate-700">
+                                <Ruler className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
+                                {property.area} {property.areaUnit ? property.areaUnit.replace('_', ' ') : 'sq ft'}
                             </div>
                         </div>
                     </div>
 
-                    <div className="mt-auto flex flex-col gap-2">
+                    <div className="pt-5 border-t border-slate-50 flex items-center justify-between mt-auto">
+                        <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-slate-50 rounded-xl flex items-center justify-center font-black text-[#1E3A5F] border border-slate-100 text-sm">
+                                {ownerName.charAt(0)}
+                            </div>
+                            <div className="flex flex-col leading-none">
+                                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">Listed By</span>
+                                <span className="text-xs font-bold text-slate-700">{ownerName}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-6 flex flex-col gap-2.5">
                         <Link
                             to={`/user-dashboard/property/${property._id}`}
-                            className="w-full px-4 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors block text-center"
+                            className="w-full px-4 py-3 bg-[#1E3A5F] text-white text-xs font-black rounded-2xl hover:bg-[#1D4ED8] transition-all flex items-center justify-center gap-2 group/btn shadow-lg shadow-blue-900/5 uppercase tracking-widest"
                         >
-                            View Details
+                            View Record
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1" />
                         </Link>
-                        {isAuthenticated && !isOwner && (
+                        {isAuthenticated && !isOwner && !property.isReserved && (
                             <button
                                 onClick={() => { setShowOfferModal(true); setOfferStatus({ loading: false, success: null, error: null }); }}
-                                className="w-full px-4 py-3 bg-white border-2 border-blue-600 text-blue-600 font-bold rounded-lg hover:bg-blue-50 transition-colors flex items-center justify-center gap-2"
+                                className="w-full px-4 py-3 bg-white border-2 border-slate-100 text-slate-600 text-xs font-black rounded-2xl hover:bg-blue-50 hover:border-blue-200 hover:text-[#1E3A5F] transition-all flex items-center justify-center gap-2 uppercase tracking-widest"
                             >
-                                <MessageSquare className="w-4 h-4" />
-                                Make an Offer
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                Propose Offer
                             </button>
                         )}
                     </div>
@@ -112,72 +137,76 @@ const PropertyCard = ({ property }) => {
 
             {/* Make an Offer Modal */}
             {showOfferModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1E3A5F]/40 backdrop-blur-sm p-4 animate-in fade-in">
+                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden animate-in zoom-in-95">
                         {/* Header */}
-                        <div className="flex items-center justify-between p-6 border-b">
+                        <div className="flex items-center justify-between p-7 border-b border-slate-100">
                             <div>
-                                <h3 className="text-xl font-bold text-gray-900">Make an Offer</h3>
-                                <p className="text-sm text-gray-500 mt-0.5 truncate max-w-xs">{displayAddress}</p>
+                                <h3 className="text-lg font-black text-[#1E3A5F] uppercase tracking-tight">Propose Offer</h3>
+                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 truncate max-w-xs">{displayAddress}</p>
                             </div>
-                            <button onClick={() => setShowOfferModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                                <X className="w-5 h-5 text-gray-500" />
+                            <button onClick={() => setShowOfferModal(false)} className="p-2 hover:bg-slate-100 rounded-xl transition-all">
+                                <X className="w-5 h-5 text-slate-400" />
                             </button>
                         </div>
 
-                        <form onSubmit={handleSubmitOffer} className="p-6 space-y-4">
-                            {/* Asking price reference */}
-                            <div className="bg-blue-50 rounded-lg px-4 py-3 text-sm text-blue-700 font-medium">
-                                Asking price: <span className="font-bold">{property.price} ETH</span>
+                        <form onSubmit={handleSubmitOffer} className="p-7 space-y-6">
+                            <div className="bg-blue-50/50 border border-blue-100 rounded-2xl px-4 py-3.5 flex items-center justify-between">
+                                <span className="text-[10px] font-black text-slate-500 uppercase">Valuation</span>
+                                <span className="text-sm font-black text-[#1E3A5F]">{property.price} ETH</span>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">Your Offer Price (ETH)</label>
+                            <div className="space-y-2">
+                                <label className="flex items-center text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                                    <DollarSign className="w-3 h-3 mr-1" /> Your Offer (ETH)
+                                </label>
                                 <input
                                     type="number"
                                     step="0.0001"
                                     min="0.0001"
                                     value={offerPrice}
                                     onChange={e => setOfferPrice(e.target.value)}
-                                    placeholder="e.g. 1.5"
-                                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                                    placeholder="e.g. 15.00"
+                                    className="w-full border border-slate-200 rounded-2xl px-5 py-3.5 bg-slate-50 font-black text-slate-800 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all"
                                     required
                                 />
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">Message (optional)</label>
+                            <div className="space-y-2">
+                                <label className="flex items-center text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                                    <MessageSquare className="w-3 h-3 mr-1" /> Brief Note
+                                </label>
                                 <textarea
                                     rows={3}
                                     value={offerMessage}
                                     onChange={e => setOfferMessage(e.target.value)}
-                                    placeholder="Add a note to the seller..."
-                                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none"
+                                    placeholder="Terms or conditions..."
+                                    className="w-full border border-slate-200 rounded-2xl px-5 py-3.5 bg-slate-50 font-semibold text-slate-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all resize-none"
                                     maxLength={500}
                                 />
                             </div>
 
                             {offerStatus.error && (
-                                <div className="bg-red-50 text-red-700 text-sm rounded-lg px-4 py-3">{offerStatus.error}</div>
+                                <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-red-700 text-xs font-bold animate-in slide-in-from-top-1">{offerStatus.error}</div>
                             )}
                             {offerStatus.success && (
-                                <div className="bg-green-50 text-green-700 text-sm rounded-lg px-4 py-3">{offerStatus.success}</div>
+                                <div className="p-4 bg-green-50 border border-green-200 rounded-2xl text-green-700 text-xs font-bold animate-in slide-in-from-top-1">{offerStatus.success}</div>
                             )}
 
-                            <div className="flex gap-3 pt-2">
+                            <div className="flex gap-3 pt-4">
                                 <button
                                     type="button"
                                     onClick={() => setShowOfferModal(false)}
-                                    className="flex-1 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-colors"
+                                    className="flex-1 py-3.5 bg-slate-50 text-slate-600 text-xs font-black rounded-2xl hover:bg-slate-100 transition-all uppercase tracking-widest"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={offerStatus.loading || !!offerStatus.success}
-                                    className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors disabled:opacity-60"
+                                    className="flex-1 py-3.5 bg-[#1E3A5F] hover:bg-[#1D4ED8] text-white text-xs font-black rounded-2xl transition-all disabled:opacity-50 shadow-lg shadow-blue-500/20 uppercase tracking-widest"
                                 >
-                                    {offerStatus.loading ? 'Submitting...' : offerStatus.success ? 'Sent ✓' : 'Submit Offer'}
+                                    {offerStatus.loading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : offerStatus.success ? 'Sent' : 'Submit Offer'}
                                 </button>
                             </div>
                         </form>

@@ -3,94 +3,103 @@ import { Shield, Lock, FileCheck, Eye } from 'lucide-react';
 
 const PlaceholderPage = ({ title, subtitle, icon: Icon, features }) => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#0a1128] to-slate-900 py-24 px-6 text-gray-200">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center justify-center p-4 bg-blue-500/10 rounded-2xl mb-6 border border-blue-500/20">
-            <Icon className="w-12 h-12 text-blue-400" />
+    <div className="min-h-screen font-sans" style={{ backgroundColor: '#F8FAFC' }}>
+
+      {/* Page Hero */}
+      <section className="bg-white border-b border-slate-200 py-16 px-6 relative overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none opacity-[0.025]"
+          style={{ backgroundImage: 'radial-gradient(#1E3A5F 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
+        <div className="container mx-auto max-w-3xl text-center relative z-10">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-50 border border-blue-200 rounded-2xl mb-6 mx-auto">
+            <Icon className="w-8 h-8 text-[#1E3A5F]" />
           </div>
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-4 text-white uppercase tracking-tight">
+          <h1 className="text-4xl md:text-5xl font-black text-[#1E3A5F] mb-3 tracking-tight">
             {title}
           </h1>
-          <p className="text-xl text-slate-400 max-w-2xl mx-auto">
+          <div className="h-1 w-20 bg-gradient-to-r from-[#1E3A5F] to-[#1D4ED8] rounded-full mx-auto mb-5" />
+          <p className="text-slate-500 text-lg max-w-xl mx-auto leading-relaxed">
             {subtitle}
           </p>
         </div>
+      </section>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {features.map((feature, idx) => (
-            <div 
-              key={idx} 
-              className="bg-white/5 border border-white/10 backdrop-blur-md p-8 rounded-2xl transform transition-all duration-500 hover:scale-105 hover:shadow-[0_0_30px_rgba(59,130,246,0.2)] hover:-translate-y-2 hover:bg-white/10 group cursor-default"
-            >
-              <h3 className="text-xl font-bold text-white mb-3 group-hover:text-blue-400 transition-colors duration-300">{feature.name}</h3>
-              <p className="text-slate-400 leading-relaxed group-hover:text-gray-300 transition-colors duration-300">{feature.desc}</p>
-            </div>
-          ))}
-        </div>
+      <section className="py-16 px-6">
+        <div className="container mx-auto max-w-4xl">
+          <div className="grid md:grid-cols-2 gap-6 mb-10">
+            {features.map((feature, idx) => (
+              <div
+                key={idx}
+                className="bg-white border border-slate-200 p-7 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 group"
+              >
+                <h3 className="text-lg font-bold text-[#1E3A5F] mb-3 group-hover:text-[#2A5298] transition-colors">{feature.name}</h3>
+                <p className="text-slate-500 text-sm leading-relaxed">{feature.desc}</p>
+              </div>
+            ))}
+          </div>
 
-        <div className="mt-16 p-8 bg-blue-600/10 border border-blue-500/20 rounded-2xl text-center">
-          <p className="text-blue-300 font-medium italic">
-            "This section is currently under development to bring you the best blockchain experience."
-          </p>
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-7 text-center">
+            <p className="text-[#1E3A5F] font-medium text-sm italic">
+              "This section is currently under development — we're working hard to bring you the best blockchain experience."
+            </p>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
 
 export const SecurityPage = () => (
-  <PlaceholderPage 
-    title="Security Features" 
+  <PlaceholderPage
+    title="Security Features"
     subtitle="Our platform employs multi-layered security protocols to protect your assets and data."
     icon={Shield}
     features={[
-      { name: "Smart Contract Audits", desc: "Every line of code is audited by leading security firms." },
-      { name: "Multi-Sig Wallets", desc: "Funds are protected by multi-signature authorization." },
-      { name: "End-to-End Encryption", desc: "Your personal data is encrypted before it ever leaves your device." },
-      { name: "Immutable Ledger", desc: "Proprietary blockchain ensures records can never be altered or deleted." }
+      { name: "Smart Contract Audits",    desc: "Every line of code is audited by leading security firms." },
+      { name: "Multi-Sig Wallets",        desc: "Funds are protected by multi-signature authorization." },
+      { name: "End-to-End Encryption",   desc: "Your personal data is encrypted before it ever leaves your device." },
+      { name: "Immutable Ledger",         desc: "Proprietary blockchain ensures records can never be altered or deleted." },
     ]}
   />
 );
 
 export const APIDocsPage = () => (
-  <PlaceholderPage 
-    title="API Documentation" 
+  <PlaceholderPage
+    title="API Documentation"
     subtitle="Integrate LandChain directly into your existing real estate workflows."
     icon={FileCheck}
     features={[
       { name: "RESTful Endpoints", desc: "Standard JSON APIs for easy integration." },
-      { name: "Webhooks", desc: "Get real-time updates when property titles transfer." },
-      { name: "SDKs", desc: "Official libraries for Node.js, Python, and Go." },
-      { name: "Sanitized Sandbox", desc: "Test your integration in a safe, cost-free environment." }
+      { name: "Webhooks",          desc: "Get real-time updates when property titles transfer." },
+      { name: "SDKs",              desc: "Official libraries for Node.js, Python, and Go." },
+      { name: "Sandbox",           desc: "Test your integration in a safe, cost-free environment." },
     ]}
   />
 );
 
 export const PrivacyPage = () => (
-  <PlaceholderPage 
-    title="Privacy Policy" 
+  <PlaceholderPage
+    title="Privacy Policy"
     subtitle="We value your privacy and are committed to protecting your personal data."
     icon={Eye}
     features={[
-      { name: "Data Sovereignty", desc: "You own your data. We never sell your information to third parties." },
-      { name: "GDPR Compliant", desc: "Fully compliant with international data protection standards." },
-      { name: "Zero-Knowledge Proofs", desc: "Verifying your identity without revealing unnecessary personal details." },
-      { name: "Transparency", desc: "Clear logs of who accessed what data and when." }
+      { name: "Data Sovereignty",        desc: "You own your data. We never sell your information to third parties." },
+      { name: "GDPR Compliant",          desc: "Fully compliant with international data protection standards." },
+      { name: "Zero-Knowledge Proofs",   desc: "Verifying your identity without revealing unnecessary personal details." },
+      { name: "Transparency",            desc: "Clear logs of who accessed what data and when." },
     ]}
   />
 );
 
 export const TermsPage = () => (
-  <PlaceholderPage 
-    title="Terms of Service" 
+  <PlaceholderPage
+    title="Terms of Service"
     subtitle="Legal framework for using the LandChain platform."
     icon={Lock}
     features={[
-      { name: "User Conduct", desc: "Clear guidelines on acceptable use of the platform." },
-      { name: "Liability", desc: "Defined responsibility for transactions and data accuracy." },
-      { name: "Dispute Resolution", desc: "Automated and manual systems for settling property disputes." },
-      { name: "Updates", desc: "How we notify you of changes to our service terms." }
+      { name: "User Conduct",        desc: "Clear guidelines on acceptable use of the platform." },
+      { name: "Liability",           desc: "Defined responsibility for transactions and data accuracy." },
+      { name: "Dispute Resolution",  desc: "Automated and manual systems for settling property disputes." },
+      { name: "Updates",             desc: "How we notify you of changes to our service terms." },
     ]}
   />
 );
