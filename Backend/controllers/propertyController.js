@@ -70,8 +70,7 @@ export const preparePropertyRegistration = async (req, res) => {
         const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
           method: 'POST',
           headers: {
-            'pinata_api_key': process.env.PINATA_API_KEY,
-            'pinata_secret_api_key': process.env.PINATA_SECRET_API_KEY,
+            'Authorization': `Bearer ${process.env.PINATA_JWT}`,
           },
           body: formData,
         });
@@ -265,8 +264,7 @@ export const verifyPropertyDocuments = async (req, res) => {
       const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
         method: 'POST',
         headers: {
-          'pinata_api_key': process.env.PINATA_API_KEY,
-          'pinata_secret_api_key': process.env.PINATA_SECRET_API_KEY,
+          'Authorization': `Bearer ${process.env.PINATA_JWT}`,
         },
         body: formData,
       });
@@ -305,9 +303,14 @@ export const verifyPropertyDocuments = async (req, res) => {
     // 8. Success: Update property status
     property.status = 'verified';
     if (latitude && longitude) {
-  property.latitude = parseFloat(latitude);
-  property.longitude = parseFloat(longitude);
-}
+      property.latitude = parseFloat(latitude);
+      property.longitude = parseFloat(longitude);
+    }
+    if (req.body.landGeometry) {
+      try {
+        property.landGeometry = JSON.parse(req.body.landGeometry);
+      } catch (e) { /* ignore malformed geometry */ }
+    }
     await property.save();
     console.log('Property verified:', property._id);
     return res.status(200).json({ success: true, message: 'Verification successful! The land is now confirmed.' });
@@ -584,11 +587,57 @@ export const confirmSale = async (req, res) => {
         console.log('Property found, updating sale info...');
 
         // Update the existing property with sale info
+        const vendorName = property.ownerName;
+        const buyerName = req.user.name || "New Owner";
+
+        // Update the existing property with sale info
         property.previousOwner = property.owner; // record old owner
         property.owner = req.user._id; // new owner
+        property.ownerName = buyerName; // update owner name
+        property.ownerWalletAddress = req.user.walletAddress; // update wallet
         property.status = 'verified';
         property.transactionHash = transactionHash;
         property.soldAt = new Date();
+
+        // ─── AI DEED GENERATION USING GROQ ───
+        try {
+            const prompt = `Generate a Mother Deed transferring ownership of a property.
+Format as a formal legal document in plain text or markdown.
+Date: ${new Date().toLocaleDateString()}
+Vendor (Seller): ${vendorName}
+Vendee (Buyer): ${buyerName}
+Property Address: ${property.propertyAddress}, ${property.district}
+Area: ${property.area} ${property.areaUnit || 'sq m'}
+Transaction Hash: ${transactionHash}
+Please output only the deed text without any extra chat context.`;
+
+            const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: 'openai/gpt-oss-120b',
+                    messages: [{ role: 'user', content: prompt }],
+                    temperature: 1,
+                    max_completion_tokens: 4000,
+                    top_p: 1
+                })
+            });
+
+            if (groqRes.ok) {
+                const groqData = await groqRes.json();
+                if (groqData.choices && groqData.choices.length > 0) {
+                    property.generatedMotherDeed = groqData.choices[0].message.content;
+                }
+            } else {
+                console.error("Groq API Error:", await groqRes.text());
+            }
+        } catch (aiErr) {
+            console.error("AI Generation failed:", aiErr);
+        }
+        // ─────────────────────────────────────
 
         const updatedProperty = await property.save();
 
@@ -620,3 +669,46 @@ export const getAllProperties = async (req, res) => {
 };
 
 
+// ── Upload Land Photos ─────────────────────────────────────────────────────
+export const uploadLandPhotos = async (req, res) => {
+  try {
+    const property = await Property.findById(req.params.id);
+    if (!property) return res.status(404).json({ message: 'Property not found.' });
+    if (property.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to upload photos for this property.' });
+    }
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ message: 'No photos uploaded.' });
+    }
+
+    const photoPaths = req.files.map(f => `/landphotos/${f.filename}`);
+    property.landPhotos = [...(property.landPhotos || []), ...photoPaths];
+    await property.save();
+
+    res.status(200).json({ message: 'Photos uploaded successfully.', landPhotos: property.landPhotos });
+  } catch (err) {
+    console.error('uploadLandPhotos error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+// ── Save Land Boundary Geometry ───────────────────────────────────────────
+export const saveLandGeometry = async (req, res) => {
+  try {
+    const { geometry } = req.body;
+    if (!geometry) return res.status(400).json({ message: 'No geometry provided.' });
+
+    const property = await Property.findById(req.params.id);
+    if (!property) return res.status(404).json({ message: 'Property not found.' });
+    if (property.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized.' });
+    }
+
+    property.landGeometry = geometry;
+    await property.save();
+    res.status(200).json({ message: 'Land geometry saved.', landGeometry: property.landGeometry });
+  } catch (err) {
+    console.error('saveLandGeometry error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};

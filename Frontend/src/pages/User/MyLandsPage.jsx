@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ethers } from 'ethers';
 import PropertyTitleABI from '../../abis/PropertyTitle.json';
 import MarketplaceABI from '../../abis/Marketplace.json';
-import { CheckCircle, XCircle, ChevronDown, ChevronUp, User, Map, Building2, Wallet, AlertCircle, Loader2, DollarSign, ShieldCheck } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronDown, ChevronUp, User, Map, Building2, Wallet, AlertCircle, Loader2, DollarSign, ShieldCheck, Printer, X, FileText, Camera, ImagePlus } from 'lucide-react';
 
 const statusBadge = (status) => {
     const map = {
@@ -168,6 +168,8 @@ const MyLandsPage = () => {
     const [priceInputs, setPriceInputs] = useState({});
     const [expandedOffers, setExpandedOffers] = useState({});
     const [offerCounts, setOfferCounts] = useState({});
+    const [selectedDeed, setSelectedDeed] = useState(null);
+    const [photoUpload, setPhotoUpload] = useState({ landId: null, files: [], uploading: false, msg: '' });
 
     useEffect(() => {
         if (!isAuthenticated) { setLoading(false); return; }
@@ -354,6 +356,22 @@ const MyLandsPage = () => {
                                                         Proposals {(offerCounts[land._id] || 0) > 0 && <span className="ml-1 bg-blue-600 text-white px-1.5 py-0.5 rounded-full text-[9px] leading-none">{(offerCounts[land._id] || 0)}</span>}
                                                     </button>
                                                 )}
+                                                {land.generatedMotherDeed && (
+                                                    <button
+                                                        onClick={() => setSelectedDeed(land.generatedMotherDeed)}
+                                                        className="px-5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-black rounded-xl transition-all shadow-sm uppercase tracking-widest flex items-center gap-1.5"
+                                                    >
+                                                        <FileText className="w-3 h-3" /> AI Deed
+                                                    </button>
+                                                )}
+                                                {(land.status === 'verified' || land.status === 'listed_for_sale') && (
+                                                    <button
+                                                        onClick={() => setPhotoUpload({ landId: land._id, files: [], uploading: false, msg: '' })}
+                                                        className="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-black rounded-xl transition-all shadow-sm uppercase tracking-widest flex items-center gap-1.5"
+                                                    >
+                                                        <Camera className="w-3 h-3" /> Photos {land.landPhotos?.length > 0 && <span className="bg-emerald-600 text-white px-1.5 py-0.5 rounded-full text-[9px]">{land.landPhotos.length}</span>}
+                                                    </button>
+                                                )}
                                             </div>
                                         </td>
                                     </tr>
@@ -374,6 +392,121 @@ const MyLandsPage = () => {
                     </table>
                 </div>
             </div>
+
+            {/* AI Deed Modal */}
+            {selectedDeed && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="bg-white rounded-3xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+                        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                            <h3 className="text-lg font-black text-[#1E3A5F] flex items-center gap-2">
+                                <FileText className="w-5 h-5 text-blue-600" /> Mother Deed Document
+                            </h3>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => {
+                                        const printWindow = window.open('', '_blank');
+                                        printWindow.document.write('<html><head><title>Mother Deed</title></head><body style="padding:20px; font-family:sans-serif; line-height:1.6; white-space:pre-wrap;">' + selectedDeed + '</body></html>');
+                                        printWindow.document.close();
+                                        printWindow.print();
+                                    }}
+                                    className="p-2 text-slate-500 hover:text-[#1E3A5F] hover:bg-slate-200 rounded-xl transition-colors"
+                                    title="Print to PDF"
+                                >
+                                    <Printer className="w-5 h-5" />
+                                </button>
+                                <button
+                                    onClick={() => setSelectedDeed(null)}
+                                    className="p-2 text-slate-500 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="p-6 overflow-y-auto whitespace-pre-wrap text-sm text-slate-700 font-medium leading-relaxed bg-white">
+                            {selectedDeed}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── Photo Upload Modal ── */}
+            {photoUpload.landId && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="bg-white rounded-3xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
+                        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                            <h3 className="text-base font-black text-[#1E3A5F] flex items-center gap-2">
+                                <ImagePlus className="w-5 h-5 text-emerald-600" /> Upload Land Photos
+                            </h3>
+                            <button onClick={() => setPhotoUpload({ landId: null, files: [], uploading: false, msg: '' })} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="p-6 overflow-y-auto flex-1">
+                            {/* Drop zone */}
+                            <label className="block border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50 hover:bg-emerald-50/30 rounded-2xl p-8 text-center cursor-pointer transition-all mb-5">
+                                <Camera className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+                                <p className="text-[11px] font-black text-slate-700 uppercase tracking-widest mb-1">Select Photos</p>
+                                <p className="text-[10px] text-slate-400 font-medium">JPG, PNG, WEBP · Max 10MB each · Up to 10 photos</p>
+                                <input
+                                    type="file"
+                                    multiple
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) => setPhotoUpload(prev => ({ ...prev, files: Array.from(e.target.files) }))}
+                                />
+                            </label>
+
+                            {/* Preview grid */}
+                            {photoUpload.files.length > 0 && (
+                                <div className="grid grid-cols-3 gap-3 mb-5">
+                                    {photoUpload.files.map((f, i) => (
+                                        <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                                            <img src={URL.createObjectURL(f)} alt={f.name} className="w-full h-full object-cover" />
+                                            <div className="absolute bottom-0 left-0 right-0 bg-black/50 px-1 py-0.5">
+                                                <p className="text-[9px] text-white truncate">{f.name}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {photoUpload.msg && (
+                                <p className={`text-[11px] font-black uppercase tracking-widest text-center mb-4 ${photoUpload.msg.includes('success') ? 'text-emerald-600' : 'text-red-500'}`}>
+                                    {photoUpload.msg}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="px-6 pb-6">
+                            <button
+                                disabled={photoUpload.files.length === 0 || photoUpload.uploading}
+                                onClick={async () => {
+                                    setPhotoUpload(prev => ({ ...prev, uploading: true, msg: '' }));
+                                    try {
+                                        const fd = new FormData();
+                                        photoUpload.files.forEach(f => fd.append('photos', f));
+                                        const res = await fetch(`http://localhost:5000/api/properties/${photoUpload.landId}/upload-photos`, {
+                                            method: 'POST',
+                                            body: fd,
+                                            credentials: 'include',
+                                        });
+                                        const data = await res.json();
+                                        if (!res.ok) throw new Error(data.message);
+                                        setPhotoUpload(prev => ({ ...prev, uploading: false, msg: `✅ Upload successful! ${data.landPhotos.length} photo(s) saved.`, files: [] }));
+                                        setMyLands(prev => prev.map(l => l._id === photoUpload.landId ? { ...l, landPhotos: data.landPhotos } : l));
+                                    } catch (err) {
+                                        setPhotoUpload(prev => ({ ...prev, uploading: false, msg: `❌ ${err.message}` }));
+                                    }
+                                }}
+                                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                {photoUpload.uploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : <><Camera className="w-4 h-4" /> Upload {photoUpload.files.length > 0 ? `${photoUpload.files.length} Photo(s)` : 'Photos'}</>}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

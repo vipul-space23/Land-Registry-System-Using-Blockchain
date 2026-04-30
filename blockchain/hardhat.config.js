@@ -7,7 +7,7 @@ module.exports = {
       url: "http://127.0.0.1:7545",
       accounts: {
         mnemonic:
-          "advice despair question tired toy trend below pull drama ice path modify",
+          "fault junk angle smart police silly rural hen mutual buddy useful hint",
         count: 10,
       },
     },

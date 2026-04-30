@@ -16,7 +16,23 @@ const PropertyCard = ({ property }) => {
     const displayAddress = property.propertyAddress || 'No Address Provided';
     const fallbackImage = 'https://placehold.co/800x400/f8fafc/1e3a5f?text=Property+Record';
 
+    const [activeImageIdx, setActiveImageIdx] = useState(0);
+    const hasPhotos = property?.landPhotos?.length > 0;
+    const currentImageUrl = hasPhotos ? `http://localhost:5000${property.landPhotos[activeImageIdx]}` : (property?.image || fallbackImage);
+
     const isOwner = user && property?.owner?._id && user._id === property.owner._id.toString();
+
+    const nextImage = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveImageIdx(prev => (prev + 1) % property.landPhotos.length);
+    };
+
+    const prevImage = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setActiveImageIdx(prev => (prev - 1 + property.landPhotos.length) % property.landPhotos.length);
+    };
 
     const handleSubmitOffer = async (e) => {
         e.preventDefault();
@@ -49,15 +65,28 @@ const PropertyCard = ({ property }) => {
     return (
         <>
             <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden flex flex-col transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 group">
-                {/* Property Image */}
-                <div className="h-56 w-full relative overflow-hidden">
+                {/* Property Image / Slider */}
+                <div className="h-56 w-full relative overflow-hidden group/slider z-0">
                     <img
-                        src={property.image || fallbackImage}
+                        key={currentImageUrl}
+                        src={currentImageUrl}
                         alt={displayAddress}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         onError={(e) => { e.target.src = fallbackImage; }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-60" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-60 pointer-events-none" />
+                    
+                    {hasPhotos && property.landPhotos.length > 1 && (
+                        <>
+                            <button onClick={prevImage} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/30 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-all z-20 text-xs">❮</button>
+                            <button onClick={nextImage} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/30 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover/slider:opacity-100 transition-all z-20 text-xs">❯</button>
+                            <div className="absolute bottom-16 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+                                {property.landPhotos.map((_, i) => (
+                                    <div key={i} className={`w-1.5 h-1.5 rounded-full transition-all ${i === activeImageIdx ? 'bg-white scale-125' : 'bg-white/40'}`} />
+                                ))}
+                            </div>
+                        </>
+                    )}
                     
                     {/* Status Badge */}
                     <div className="absolute top-4 left-4 flex gap-2">

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { FileCheck2, Loader2, ShieldCheck, ShieldX, MapPin, FileText, FileUp, Building2, Upload } from "lucide-react";
+import { FileCheck2, Loader2, ShieldCheck, ShieldX, MapPin, FileText, FileUp, Building2, Upload, Hexagon } from "lucide-react";
 import { BrowserProvider } from "ethers";
-import PropertyMapDisplay from "./PropertyMapDisplay";
+import PropertyDrawMap from "./PropertyDrawMap";
 import 'leaflet/dist/leaflet.css';
 
 // ── Shared UI primitives ─────────────────────────────────────────────────────
@@ -34,12 +34,17 @@ export default function AddLandListingForm() {
   const [encumbranceCert, setEncumbranceCert] = useState(null);
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [landGeometry, setLandGeometry] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
   const handleLocationSelect = (lat, lng) => {
     setLatitude(lat);
     setLongitude(lng);
+  };
+
+  const handleGeometryChange = (geo) => {
+    setLandGeometry(geo);
   };
 
   const handleSubmit = async (e) => {
@@ -71,6 +76,7 @@ export default function AddLandListingForm() {
       formData.append("signedMessage", messageToSign);
       formData.append("latitude", latitude);
       formData.append("longitude", longitude);
+      if (landGeometry) formData.append("landGeometry", JSON.stringify(landGeometry));
 
       const response = await fetch("http://localhost:5000/api/properties/verify-documents", {
         method: "POST",
@@ -184,20 +190,31 @@ export default function AddLandListingForm() {
 
               {/* Right Column: Map Selection */}
               <div className="space-y-6 flex flex-col h-full">
-                <SectionTitle icon={MapPin} title="Precise Location" subtitle="Mark the exact boundary of the property on the map" />
+                <SectionTitle icon={MapPin} title="Precise Location" subtitle="Draw the exact land boundary polygon on the map" />
                 
                 <div className="flex-1 min-h-[340px] border-2 border-slate-100 rounded-3xl overflow-hidden shadow-sm relative z-0">
-                  <PropertyMapDisplay onLocationSelect={handleLocationSelect} />
+                  <PropertyDrawMap 
+                    onLocationSelect={handleLocationSelect} 
+                    onGeometryChange={handleGeometryChange}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-100">
                   <FormField label="Latitude">
-                    <input type="text" value={latitude} readOnly placeholder="Click on map" className="w-full px-4 py-2 bg-white border border-slate-100 rounded-xl text-xs font-mono font-black text-slate-700 shadow-inner" required />
+                    <input type="text" value={latitude ? Number(latitude).toFixed(6) : ''} readOnly placeholder="Draw shape on map" className="w-full px-4 py-2 bg-white border border-slate-100 rounded-xl text-xs font-mono font-black text-slate-700 shadow-inner" />
                   </FormField>
                   <FormField label="Longitude">
-                    <input type="text" value={longitude} readOnly placeholder="Click on map" className="w-full px-4 py-2 bg-white border border-slate-100 rounded-xl text-xs font-mono font-black text-slate-700 shadow-inner" required />
+                    <input type="text" value={longitude ? Number(longitude).toFixed(6) : ''} readOnly placeholder="Draw shape on map" className="w-full px-4 py-2 bg-white border border-slate-100 rounded-xl text-xs font-mono font-black text-slate-700 shadow-inner" />
                   </FormField>
                 </div>
+                {landGeometry && (
+                  <div className="flex items-center gap-2 px-4 py-2 bg-[#1E3A5F]/5 border border-[#1E3A5F]/20 rounded-2xl">
+                    <Hexagon className="w-4 h-4 text-[#1E3A5F]" />
+                    <span className="text-[10px] font-black text-[#1E3A5F] uppercase tracking-widest">
+                      Land boundary geometry captured ({landGeometry.geometry?.type})
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

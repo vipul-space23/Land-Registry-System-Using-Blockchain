@@ -40,6 +40,9 @@ app.use('/api/properties', propertyRoutes);
 app.use('/api/requests', requestsRoutes);
 app.use('/api/offers', offerRoutes);
 
+// Serve land photos as static files
+app.use('/landphotos', express.static(path.join(__dirname, 'landphotos')));
+
 const PORT = process.env.PORT || 5000;
 // comment to restart nodemon 2
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));

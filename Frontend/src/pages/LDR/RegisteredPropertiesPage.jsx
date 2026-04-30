@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { Loader2, AlertCircle, Home, Search, ExternalLink, FileText } from 'lucide-react';
+import { Loader2, AlertCircle, Home, Search, ExternalLink, FileText, Printer, X } from 'lucide-react';
 
 const Th = ({ children, center }) => (
   <th className={`px-5 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider ${center ? 'text-center' : 'text-left'}`}>
@@ -8,7 +8,7 @@ const Th = ({ children, center }) => (
   </th>
 );
 
-const PropertyRow = ({ property }) => (
+const PropertyRow = ({ property, onViewDeed }) => (
   <tr className="hover:bg-slate-50 transition-colors group">
     <td className="px-5 py-4">
       <div className="text-sm font-bold text-[#1E3A5F]">{property.propertyId}</div>
@@ -44,6 +44,18 @@ const PropertyRow = ({ property }) => (
         View Tx <ExternalLink className="w-3 h-3" />
       </a>
     </td>
+    <td className="px-5 py-4 text-center">
+      {property.generatedMotherDeed ? (
+        <button
+          onClick={() => onViewDeed(property.generatedMotherDeed)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1E3A5F] text-white hover:bg-[#1D4ED8] text-[10px] font-black rounded-lg uppercase tracking-widest transition-all"
+        >
+          View Doc
+        </button>
+      ) : (
+        <span className="text-xs text-slate-400 font-medium">—</span>
+      )}
+    </td>
   </tr>
 );
 
@@ -53,6 +65,7 @@ export default function RegisteredPropertiesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDeed, setSelectedDeed] = useState(null);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -154,17 +167,54 @@ export default function RegisteredPropertiesPage() {
                   <Th center>Area</Th>
                   <Th center>Status</Th>
                   <Th center>Transaction</Th>
+                  <Th center>AI Deed</Th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-100">
                 {filteredProperties.map((property) => (
-                  <PropertyRow key={property._id} property={property} />
+                  <PropertyRow key={property._id} property={property} onViewDeed={setSelectedDeed} />
                 ))}
               </tbody>
             </table>
           )}
         </div>
       </div>
+
+      {/* AI Deed Modal */}
+      {selectedDeed && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <h3 className="text-lg font-black text-[#1E3A5F] flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-600" /> Mother Deed Document
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const printWindow = window.open('', '_blank');
+                    printWindow.document.write('<html><head><title>Mother Deed</title></head><body style="padding:20px; font-family:sans-serif; line-height:1.6; white-space:pre-wrap;">' + selectedDeed + '</body></html>');
+                    printWindow.document.close();
+                    printWindow.print();
+                  }}
+                  className="p-2 text-slate-500 hover:text-[#1E3A5F] hover:bg-slate-200 rounded-xl transition-colors"
+                  title="Print to PDF"
+                >
+                  <Printer className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => setSelectedDeed(null)}
+                  className="p-2 text-slate-500 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="p-6 overflow-y-auto whitespace-pre-wrap text-sm text-slate-700 font-medium leading-relaxed bg-white">
+              {selectedDeed}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

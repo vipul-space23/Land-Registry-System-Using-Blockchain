@@ -25,11 +25,14 @@ const propertySchema = new mongoose.Schema({
   soldAt: { type: Date, default: null },
   soldPrice: { type: Number, default: null },
   transactionHash: { type: String, default: null },
+  generatedMotherDeed: { type: String, default: null },
   withdrawalTransactionHash: { type: String, default: null },
   withdrawnAt: { type: Date, default: null },
   isWithdrawn: { type: Boolean, default: false },
   latitude: { type: Number, default: null },
   longitude: { type: Number, default: null },
+  landGeometry: { type: mongoose.Schema.Types.Mixed, default: null },
+  landPhotos: { type: [String], default: [] },
 }, { timestamps: true });
 
 // ✅ Create a unique index on district + surveyNumber

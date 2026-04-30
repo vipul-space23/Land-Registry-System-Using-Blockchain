@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { MapPin, DollarSign, Ruler, FileText, CheckCircle, LinkIcon, ArrowLeft, Hash, ClipboardList, User, Mail, Phone, Loader2, ShieldCheck, ExternalLink, Calendar } from 'lucide-react';
 import { ethers } from 'ethers';
 import marketplaceABI from  '../../abis/Marketplace.json';
-import { MapContainer, TileLayer, Marker } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, GeoJSON } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -34,6 +34,8 @@ const PropertyDetailsPage = () => {
     const [purchaseLoading, setPurchaseLoading] = useState(false);
     const [purchaseStatus, setPurchaseStatus] = useState('');
     const [userWallet, setUserWallet] = useState(null);
+    const [activeImageIdx, setActiveImageIdx] = useState(0);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchPropertyDetails = async () => {
@@ -94,9 +96,10 @@ const PropertyDetailsPage = () => {
                     credentials: 'include',
                     body: JSON.stringify({ buyerWalletAddress: userWallet, transactionHash: tx.hash })
                 });
-                setPurchaseStatus('Success! You are the new legal owner of this property.');
+                setPurchaseStatus('Success! You are the new legal owner of this property. Redirecting to your deeds...');
+                setTimeout(() => navigate('/user-dashboard/my-lands'), 2500);
             }
-        } catch (err) { setPurchaseStatus(`Error: ${err.message}`); } 
+        } catch (err) { setPurchaseStatus(`Error: ${err.message}`); }  
         finally { setPurchaseLoading(false); }
     };
 
@@ -132,13 +135,21 @@ const PropertyDetailsPage = () => {
                 )}
             </div>
 
-            {/* Visual Hero */}
+            {/* Visual Hero / Slider */}
             <div className="relative rounded-3xl overflow-hidden border border-slate-200 shadow-xl bg-slate-100 group">
                 <img 
-                    src={property.image || "/land-image-01.jpg"} 
+                    key={activeImageIdx}
+                    src={property.landPhotos?.length > 0 ? `http://localhost:5000${property.landPhotos[activeImageIdx]}` : (property.image || "/land-image-01.jpg")} 
                     alt="Property Record" 
                     className="w-full h-[450px] object-cover transition-transform duration-1000 group-hover:scale-105" 
                 />
+                
+                {property.landPhotos?.length > 1 && (
+                    <>
+                        <button onClick={() => setActiveImageIdx(prev => (prev - 1 + property.landPhotos.length) % property.landPhotos.length)} className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all z-20 backdrop-blur-sm border border-white/20">❮</button>
+                        <button onClick={() => setActiveImageIdx(prev => (prev + 1) % property.landPhotos.length)} className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all z-20 backdrop-blur-sm border border-white/20">❯</button>
+                    </>
+                )}
                 <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
                 <div className="absolute bottom-6 right-6 flex items-center gap-2 bg-white/95 backdrop-blur-sm px-5 py-3 rounded-2xl border border-white/20 shadow-xl">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-2">Valuation</span>
@@ -187,7 +198,20 @@ const PropertyDetailsPage = () => {
                                     style={{ height: "100%", width: "100%", zIndex: 0 }}
                                 >
                                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                                    <Marker position={[Number(property.latitude), Number(property.longitude)]} />
+                                    {!property.landGeometry && (
+                                        <Marker position={[Number(property.latitude), Number(property.longitude)]} />
+                                    )}
+                                    {property.landGeometry && (
+                                        <GeoJSON 
+                                          data={property.landGeometry} 
+                                          style={{
+                                            color: "#1E3A5F",
+                                            weight: 3,
+                                            fillColor: "#1E3A5F",
+                                            fillOpacity: 0.3
+                                          }}
+                                        />
+                                    )}
                                 </MapContainer>
                             </div>
                         </InfoCard>
@@ -222,14 +246,21 @@ const PropertyDetailsPage = () => {
 
                     <InfoCard icon={FileText} title="Verified Deeds">
                          <div className="space-y-3">
-                            {['Mother Deed', 'Encumbrance Certificate'].map((doc, idx) => (
-                                <div key={doc} className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-100 rounded-2xl group hover:border-blue-200 transition-colors">
-                                    <div className="flex items-center gap-2">
-                                        <CheckCircle className={`w-4 h-4 ${idx === 0 ? 'text-purple-500' : 'text-orange-500'}`} />
-                                        <span className="text-xs font-bold text-slate-800">{doc}</span>
-                                    </div>
-                                    <LinkIcon className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1E3A5F]" />
-                                </div>
+                            {[
+                                { title: 'Mother Deed', hash: property.documentHashes?.[0], color: 'text-purple-500' },
+                                { title: 'Encumbrance Certificate', hash: property.documentHashes?.[1], color: 'text-orange-500' }
+                            ].map((doc, idx) => (
+                                doc.hash ? (
+                                    <a key={idx} href={`https://gateway.pinata.cloud/ipfs/${doc.hash}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-100 rounded-2xl group hover:border-blue-200 hover:bg-blue-50 transition-all shadow-sm">
+                                        <div className="flex items-center gap-2">
+                                            <CheckCircle className={`w-4 h-4 ${doc.color}`} />
+                                            <span className="text-xs font-bold text-slate-800">{doc.title}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#1E3A5F] opacity-0 group-hover:opacity-100 transition-opacity">
+                                            View Document <ExternalLink className="w-3.5 h-3.5" />
+                                        </div>
+                                    </a>
+                                ) : null
                             ))}
                          </div>
                     </InfoCard>
